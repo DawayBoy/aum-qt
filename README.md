@@ -1,5 +1,7 @@
 # AUM Electrical — แอปใบเสนอราคา
 
+NP Electrical Power Quotation
+
 Mobile-first PWA for creating AUM Electrical quotations (A4 PDF) on an Android phone, offline-capable, synced to Google Sheets + Drive via Apps Script.
 
 - App: `app/` (static, no build step) — deployed to GitHub Pages by `.github/workflows/pages.yml`
