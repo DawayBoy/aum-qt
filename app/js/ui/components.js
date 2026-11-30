@@ -29,5 +29,5 @@ export function toast(msg) {
 }
 
 export function field(label, input, hint) {
-  return h('label', { class: 'field' }, label, input, hint || null);
+  return h('div', { class: 'field' }, h('label', { class: 'field' }, label, input), hint || null);
 }

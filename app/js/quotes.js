@@ -72,3 +72,21 @@ export function summary(q, payments) {
 }
 
 export { uid };
+
+export const isUntouched = (q) => q.rev === 0 && q.status === 'draft' && !q.customer.name && !q.items.length;
+
+/** Turn an untouched new draft into a Revise of an existing number. */
+export async function switchToRevision(draft, qtNo) {
+  const versions = (await allQuotations()).filter((x) => x.qtNo === qtNo);
+  const latest = versions.sort((a, b) => b.rev - a.rev)[0];
+  const r = await createRevision(latest);
+  if (isUntouched(draft)) await store.del('quotations', draft.uid);
+  return r;
+}
+
+export function debounce(fn, ms = 400) {
+  let t;
+  const d = (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); };
+  d.flush = () => { clearTimeout(t); return fn(); };
+  return d;
+}
