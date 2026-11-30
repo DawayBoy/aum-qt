@@ -24,7 +24,7 @@ const filter = process.argv[2];
 let failed = 0, passed = 0;
 try {
   await waitForServer();
-  const browser = await chromium.launch();
+  const browser = await chromium.launch({ env: { ...process.env, LANG: 'C.UTF-8', LC_ALL: 'C.UTF-8' } });
   const dir = path.join(root, 'tests/e2e');
   for (const f of readdirSync(dir).filter((f) => f.endsWith('.spec.mjs')).sort()) {
     if (filter && !f.includes(filter)) continue;

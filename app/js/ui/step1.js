@@ -29,7 +29,7 @@ export async function render(ctx) {
     if (r.ok) {
       q.qtNo = r.qtNo; q.fullNo = formatFullNo(r.qtNo, q.rev); num.value = q.fullNo;
       numHint.className = 'hint ok'; numHint.replaceChildren('ไม่ซ้ำกับใบเก่า');
-      await save.flush();
+      save(); await save.flush();
     } else {
       num.value = q.fullNo;
       numHint.className = 'hint err';

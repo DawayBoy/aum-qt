@@ -56,7 +56,7 @@ main.view { flex: 1; padding: 12px 12px 120px; display: flex; flex-direction: co
 
 /* forms */
 .card { background: var(--card); border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
-.card > h3 { margin: 0; font-size: 15px; }
+.card h3 { margin: 0; font-size: 15px; }
 .field { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); min-width: 0; }
 .field input, .field textarea, .field select { height: 46px; border: 1px solid var(--line); border-radius: 10px; padding: 0 12px; font-size: 16px; color: var(--navy); background: #fff; width: 100%; min-width: 0; }
 .field textarea { height: auto; min-height: 72px; padding: 10px 12px; resize: vertical; }
@@ -124,3 +124,19 @@ main.view { flex: 1; padding: 12px 12px 120px; display: flex; flex-direction: co
 .guide .link { padding: 0; font-size: 13px; }
 .sheet > * { flex-shrink: 0; }
 .line-actions .mini { height: 36px; }
+
+/* step 3 */
+.preview { background: #CBD5E1; border-radius: 12px; overflow: hidden; position: relative; padding: 0; }
+.preview .pages, .fullview .pages { width: 794px; transform-origin: top left; padding-top: 12px; }
+.preview .a4-page { box-shadow: 0 4px 16px rgba(15,42,68,.18); cursor: pointer; }
+.offscreen { position: fixed; left: -10000px; top: 0; width: 794px; }
+.fullview { position: fixed; inset: 0; z-index: 25; background: #475569; overflow: auto; padding: 8px; }
+.full-close { position: fixed; top: 10px; right: 10px; z-index: 26; }
+.row-between { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.pay-row { border: 1px solid var(--line); border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+.pay-amount { display: flex; align-items: flex-end; gap: 8px; }
+.pay-amount .field { flex: 1; }
+.pay-amount .mini { height: 46px; }
+.pay-summary { background: #FFF4DE; border: 1px solid var(--orange); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; }
+.pay-summary .row { display: flex; justify-content: space-between; font-size: 14px; }
+.pay-summary .row.big { font-weight: 700; font-size: 19px; }

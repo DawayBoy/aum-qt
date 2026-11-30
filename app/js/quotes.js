@@ -85,8 +85,9 @@ export async function switchToRevision(draft, qtNo) {
 }
 
 export function debounce(fn, ms = 400) {
-  let t;
-  const d = (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); };
-  d.flush = () => { clearTimeout(t); return fn(); };
+  let t = null;
+  let last = [];
+  const d = (...a) => { last = a; clearTimeout(t); t = setTimeout(() => { t = null; fn(...last); }, ms); };
+  d.flush = () => { const pending = t !== null; clearTimeout(t); t = null; return pending ? fn(...last) : undefined; };
   return d;
 }
