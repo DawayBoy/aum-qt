@@ -4,12 +4,15 @@
 <meta charset="utf-8">
 <link rel="stylesheet" href="../../app/css/a4.css">
 <style>body{margin:0;background:#ccc}</style>
+<script src="../../app/vendor/html2canvas.min.js"></script>
+<script src="../../app/vendor/jspdf.umd.min.js"></script>
 </head>
 <body>
 <div id="out"></div>
 <script type="module">
 import { renderA4Pages } from '../../app/js/a4.js';
 import { qt015, qt015Payments } from '../fixtures/qt015.js';
+import { exportPdf } from '../../app/js/pdf.js';
 
 function longCase() {
   const q = qt015();
@@ -31,6 +34,14 @@ window.renderCase = async (name) => {
   const [q, p] = cases[name]();
   const out = document.getElementById('out');
   return renderA4Pages(out, q, p).length;
+};
+window.exportCase = async (name) => {
+  const n = await window.renderCase(name);
+  const blob = await exportPdf([...document.querySelectorAll('.a4-page')]);
+  const text = await blob.text();
+  return { type: blob.type, size: blob.size, head: text.slice(0, 5), domPages: n,
+    pageObjs: (text.match(/\/Type \/Page[^s]/g) || []).length,
+    mediaBox: (text.match(/\/MediaBox \[[^\]]*\]/) || [''])[0] };
 };
 window.harnessReady = true;
 </script>

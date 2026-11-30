@@ -95,7 +95,7 @@ function closing(q, payments) {
       q.note ? h('span', {}, h('u', {}, 'หมายเหตุ'), q.note) : null,
       h('span', { class: 'thanks' }, SHOP.thanks)),
     h('div', { class: 'a4-signatures' },
-      h('div', {}, h('span', { class: 'space' }), h('span', { class: 'line' }), h('span', {}, 'ผู้รับเงิน'), h('span', { class: 'muted' }, 'วันที่ ____/____/______')),
+      h('div', {}, h('span', { class: 'space' }), h('span', { class: 'line' }), h('span', {}, 'ผู้รับเงิน'), h('span', { class: 'muted blank-date' }, 'วันที่ ', h('i'), '/', h('i'), '/', h('i', { class: 'y' }))),
       h('div', {}),
       h('div', {}, h('span', { class: 'space' }, 'ขอแสดงความนับถือ'), h('span', { class: 'line' }),
         h('span', {}, `( ${SHOP.signer} )`), h('span', { class: 'muted' }, `วันที่ ${toBE(q.date)}`))));
