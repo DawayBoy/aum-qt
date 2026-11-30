@@ -2,6 +2,7 @@ import { fmt } from './money.js';
 import { bahtText } from './bahttext.js';
 import { toBE } from './date.js';
 import { totals, paymentSummary, itemAmount } from './model.js';
+import { h } from './dom.js';
 
 const ASSET = new URL('../assets/', import.meta.url).href;
 export const SHOP = {
@@ -11,14 +12,6 @@ export const SHOP = {
   thanks: 'ขอขอบพระคุณที่ท่านให้ความสนใจในบริการของเรา',
 };
 
-function h(tag, attrs = {}, ...kids) {
-  const el = document.createElement(tag);
-  for (const [k, v] of Object.entries(attrs)) {
-    if (k === 'class') el.className = v; else el.setAttribute(k, v);
-  }
-  for (const k of kids.flat()) if (k != null && k !== false) el.append(k instanceof Node ? k : String(k));
-  return el;
-}
 const val = (v) => (v ? h('span', {}, v) : h('span', { class: 'muted' }, '—'));
 const qtyText = (q) => (Number.isInteger(q) ? String(q) : String(q));
 

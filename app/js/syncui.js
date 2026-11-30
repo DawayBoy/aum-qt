@@ -1,0 +1,17 @@
+// Sync status pill. Real syncing arrives with the sync client.
+import { h, icon } from './dom.js';
+import * as store from './store.js';
+
+export async function pendingCount() {
+  return (await store.dirty('quotations')).length + (await store.dirty('payments')).length;
+}
+
+export async function syncPill() {
+  const s = await store.getSettings();
+  const n = await pendingCount();
+  if (!navigator.onLine) return h('span', { class: 'pill warn' }, 'ออฟไลน์');
+  if (!s.scriptUrl) return h('a', { class: 'pill warn', href: '#/settings' }, 'ยังไม่ตั้งค่า Sheet');
+  if (n) return h('span', { class: 'pill warn' }, icon('sync', 14), `รอซิงก์ ${n} รายการ`);
+  const t = s.lastSync ? new Date(s.lastSync).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }) : '-';
+  return h('span', { class: 'pill ok' }, icon('check', 14), `ซิงก์ล่าสุด ${t}`);
+}
