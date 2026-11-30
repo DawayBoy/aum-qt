@@ -1,6 +1,8 @@
 import { renderHome } from './ui/home.js';
 import { renderSettings } from './ui/settings.js';
 import { renderEditor } from './ui/editor.js';
+import { flushQueue, syncErrorText } from './sync.js';
+import { toast } from './ui/components.js';
 
 const root = document.getElementById('app');
 
@@ -14,4 +16,13 @@ async function route() {
 }
 
 window.addEventListener('hashchange', route);
-route().then(() => { window.appReady = true; });
+function backgroundSync() {
+  flushQueue().then((r) => {
+    if (r?.conflicts?.length) toast(`${r.conflicts.join(', ')} ซ้ำกับใน Sheet — เปลี่ยนเลขที่ในขั้น 1`);
+  }).catch((e) => { if (e?.code !== 'network') toast(syncErrorText(e)); });
+}
+window.addEventListener('online', () => { window.dispatchEvent(new Event('aum:synced')); backgroundSync(); });
+window.addEventListener('offline', () => window.dispatchEvent(new Event('aum:synced')));
+window.addEventListener('aum:changed', backgroundSync);
+
+route().then(() => { window.appReady = true; backgroundSync(); });

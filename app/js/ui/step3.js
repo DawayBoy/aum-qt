@@ -7,6 +7,7 @@ import { todayIso } from '../date.js';
 import { renderA4Pages } from '../a4.js';
 import { exportPdf, sharePdf, pdfFilename } from '../pdf.js';
 import { field, toast } from './components.js';
+import { queuePdf } from '../sync.js';
 
 const A4W = 794;
 const A4H = 1123;
@@ -78,7 +79,7 @@ export async function render(ctx) {
       if (q.status === 'draft') { q.status = 'sent'; q.issuedAt = new Date().toISOString(); }
       await Q.save(q);
       await store.put('pdfs', blob, q.fullNo);
-      await store.put('kv', { fullNo: q.fullNo, uid: q.uid }, `pdf-pending:${q.fullNo}`);
+      await queuePdf(q.fullNo, q.uid);
       const how = await sharePdf(blob, pdfFilename(q));
       toast(how === 'shared' ? 'แชร์แล้ว · บันทึกแล้ว' : 'บันทึก PDF แล้ว');
       window.dispatchEvent(new Event('aum:changed'));

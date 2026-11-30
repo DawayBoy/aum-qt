@@ -1,4 +1,4 @@
-// Sync status pill. Real syncing arrives with the sync client.
+// Sync status pill; refreshes itself after each sync.
 import { h, icon } from './dom.js';
 import * as store from './store.js';
 
@@ -7,6 +7,13 @@ export async function pendingCount() {
 }
 
 export async function syncPill() {
+  const el = await buildPill();
+  const update = async () => { if (!el.isConnected) return window.removeEventListener('aum:synced', update); el.replaceWith(await syncPill()); window.removeEventListener('aum:synced', update); };
+  window.addEventListener('aum:synced', update);
+  return el;
+}
+
+async function buildPill() {
   const s = await store.getSettings();
   const n = await pendingCount();
   if (!navigator.onLine) return h('span', { class: 'pill warn' }, 'ออฟไลน์');
