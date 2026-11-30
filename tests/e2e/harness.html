@@ -10,7 +10,7 @@
 <body>
 <div id="out"></div>
 <script type="module">
-import { renderA4Pages } from '../../app/js/a4.js';
+import { renderA4Pages, ensureA4Ready } from '../../app/js/a4.js';
 import { qt015, qt015Payments } from '../fixtures/qt015.js';
 import { exportPdf } from '../../app/js/pdf.js';
 
@@ -23,15 +23,24 @@ function longCase() {
   q.items.push({ type: 'note', desc: 'หมายเหตุท้ายรายการ', qty: 0, unit: '', unitPrice: 0, highlight: false });
   return [q, []];
 }
+function rowsCase(n) {
+  const q = qt015();
+  q.items = Array.from({ length: n }, (_, i) => ({ type: 'item', qty: 1, unit: 'ชิ้น', unitPrice: 10000, highlight: false,
+    desc: i % 3 ? `รายการ ${i + 1}` : `รายการ ${i + 1} คำอธิบายยาวพอสมควรเพื่อให้ขึ้นบรรทัดที่สองในตาราง เช่น สายไฟ THW พร้อมค่าแรงติดตั้ง` }));
+  return [q, qt015Payments()];
+}
 const cases = {
+  rows: rowsCase,
+  multiline: () => { const q = qt015(); q.note = 'รับประกัน 1 ปี\nไม่รวมอุปกรณ์ที่ลูกค้าจัดหามาเอง';
+    q.items.push({ type: 'note', desc: 'บรรทัดแรก\nบรรทัดสอง', qty: 0, unit: '', unitPrice: 0, highlight: false }); return [q, []]; },
   qt015: () => [qt015(), []],
   'qt015-payments': () => [qt015(), qt015Payments()],
   'qt015-overpaid': () => [qt015(), [{ ...qt015Payments()[0], amount: 1100000 }]],
   long: longCase,
 };
-window.renderCase = async (name) => {
-  await document.fonts.ready;
-  const [q, p] = cases[name]();
+window.renderCase = async (name, arg) => {
+  await ensureA4Ready();
+  const [q, p] = cases[name](arg);
   const out = document.getElementById('out');
   return renderA4Pages(out, q, p).length;
 };

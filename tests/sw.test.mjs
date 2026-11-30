@@ -24,3 +24,28 @@ test('manifest is installable', () => {
   assert.ok(m.icons.some((i) => i.purpose === 'maskable'));
   for (const i of m.icons) assert.ok(fs.existsSync(path.join(appDir, i.src)), i.src);
 });
+
+test('navigation is served from cache first so a dead connection cannot hang the app', async () => {
+  const vm = await import('node:vm');
+  const handlers = {};
+  const cached = { cached: true };
+  const ctx = {
+    self: { addEventListener: (t, f) => { handlers[t] = f; }, location: { origin: 'https://x.github.io' } },
+    caches: { match: async () => cached, open: async () => ({ addAll: async () => {}, put: async () => {} }), keys: async () => [] },
+    fetch: () => new Promise(() => {}), URL,
+  };
+  vm.createContext(ctx);
+  vm.runInContext(fs.readFileSync(path.join(appDir, 'sw.js'), 'utf8'), ctx);
+  let responded;
+  handlers.fetch({ request: { url: 'https://x.github.io/aum-qt/', method: 'GET', mode: 'navigate' }, respondWith: (p) => { responded = p; }, waitUntil: () => {} });
+  const res = await Promise.race([responded, new Promise((r) => setTimeout(() => r('timeout'), 500))]);
+  assert.equal(res, cached);
+});
+test('service worker does not force-activate under a running page', () => {
+  const sw = fs.readFileSync(path.join(appDir, 'sw.js'), 'utf8');
+  assert.ok(!sw.includes('skipWaiting'));
+});
+test('deploy workflow stamps the cache version with the commit', () => {
+  const wf = fs.readFileSync(new URL('../.github/workflows/pages.yml', import.meta.url), 'utf8');
+  assert.match(wf, /sed -i .*aum-qt-v1.*github\.sha.*app\/sw\.js/);
+});

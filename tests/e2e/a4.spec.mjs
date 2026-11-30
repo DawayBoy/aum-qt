@@ -2,6 +2,30 @@ import { assert, harness } from './helpers.mjs';
 
 export const tests = [
   {
+    name: 'line breaks in notes survive onto the page',
+    fn: async ({ browser, base }) => {
+      const { ctx, page } = await harness(browser, base);
+      await page.evaluate(() => window.renderCase('multiline'));
+      const note = await page.locator('.a4-notes span').first().innerText();
+      assert.ok(note.includes('รับประกัน 1 ปี\nไม่รวมอุปกรณ์'), JSON.stringify(note));
+      const row = await page.locator('.a4-row.note').last().innerText();
+      assert.ok(row.includes('บรรทัดแรก\nบรรทัดสอง'), JSON.stringify(row));
+      await ctx.close();
+    },
+  },
+  {
+    name: 'payments plus long rows never clip any page body',
+    fn: async ({ browser, base }) => {
+      const { ctx, page } = await harness(browser, base);
+      for (const n of [14, 15, 16, 17, 18, 19, 20, 21]) {
+        const pages = await page.evaluate((n) => window.renderCase('rows', n), n);
+        const fits = await page.$$eval('.a4-body', (bs) => bs.every((b) => b.scrollHeight <= b.clientHeight));
+        assert.ok(fits, `rows=${n} pages=${pages}`);
+      }
+      await ctx.close();
+    },
+  },
+  {
     name: 'renders QT015 on one page',
     fn: async ({ browser, base }) => {
       const { ctx, page, errors } = await harness(browser, base);
@@ -56,8 +80,10 @@ export const tests = [
       const info = await page.$$eval('.a4-page', (pages) => pages.map((p) => ({
         h: p.scrollHeight, head: !!p.querySelector('.a4-thead'), sig: !!p.querySelector('.a4-signatures'),
         foot: p.querySelector('.a4-footer-page').textContent, rows: p.querySelectorAll('.a4-row').length,
+        bodyFits: p.querySelector('.a4-body').scrollHeight <= p.querySelector('.a4-body').clientHeight,
+        bodyH: p.querySelector('.a4-body').scrollHeight, bodyClient: p.querySelector('.a4-body').clientHeight,
       })));
-      info.forEach((p) => { assert.ok(p.h <= 1123, `height ${p.h}`); assert.ok(p.head); });
+      info.forEach((p) => { assert.ok(p.h <= 1123, `height ${p.h}`); assert.ok(p.head); assert.ok(p.bodyFits, `clipped ${p.bodyH}>${p.bodyClient}`); });
       info.slice(0, -1).forEach((p) => assert.ok(!p.sig));
       assert.ok(info.at(-1).sig);
       assert.equal(info[0].foot, `QT015 · หน้า 1/${n}`);

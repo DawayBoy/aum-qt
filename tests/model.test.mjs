@@ -30,6 +30,14 @@ test('reviseQuotation makes an independent draft copy', () => {
   r.items[0].qty = 99;
   assert.equal(q.items[0].qty, 2);
 });
+test('a version that was ever issued stays locked even if set back to draft', () => {
+  assert.equal(canEditContent({ status: 'draft', issuedAt: '2026-11-30T10:00:00Z' }), false);
+  assert.equal(canEditContent({ status: 'draft', issuedAt: null }), true);
+});
+test('new records carry a fixed createdAt', () => {
+  const q = newQuotation({ qtNo: 'QT016', date: '2026-12-01' });
+  assert.ok(q.createdAt); assert.equal(q.createdAt, q.updatedAt);
+});
 test('only drafts can edit content', () => {
   assert.equal(canEditContent({ status: 'draft' }), true);
   assert.equal(canEditContent({ status: 'sent' }), false);

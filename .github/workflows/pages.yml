@@ -26,6 +26,8 @@ jobs:
         with:
           node-version: 22
       - run: npm test
+      - name: Stamp service-worker cache version
+        run: sed -i "s/aum-qt-v1/aum-qt-${{ github.sha }}/" app/sw.js
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

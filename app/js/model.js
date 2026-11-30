@@ -14,27 +14,30 @@ export const uid = () =>
 const now = () => new Date().toISOString();
 
 export function newQuotation({ qtNo, date }) {
-  return {
+  const q = {
     uid: uid(), qtNo, rev: 0, fullNo: formatFullNo(qtNo, 0), date,
     customer: { name: '', address: '', phone: '', taxId: '' },
     paymentTerms: DEFAULTS.paymentTerms, validityDays: DEFAULTS.validityDays, note: DEFAULTS.note,
-    items: [], status: 'draft', issuedAt: null, pdfUrl: '', updatedAt: now(), dirty: true,
+    items: [], status: 'draft', issuedAt: null, pdfUrl: '', createdAt: '', updatedAt: '', dirty: true,
   };
+  q.createdAt = q.updatedAt = now();
+  return q;
 }
 
 export function reviseQuotation(q, rev) {
   const copy = structuredClone(q);
   return {
     ...copy, uid: uid(), rev, fullNo: formatFullNo(q.qtNo, rev),
-    status: 'draft', issuedAt: null, pdfUrl: '', updatedAt: now(), dirty: true,
+    status: 'draft', issuedAt: null, pdfUrl: '', createdAt: now(), updatedAt: now(), dirty: true,
   };
 }
 
 export function newPayment(qtNo, type = PAYMENT_TYPES[0], date = '') {
-  return { id: uid(), qtNo, type, label: '', amount: 0, date, note: '', updatedAt: now(), dirty: true, deleted: false };
+  const t = now();
+  return { id: uid(), qtNo, type, label: '', amount: 0, date, note: '', createdAt: t, updatedAt: t, dirty: true, deleted: false };
 }
 
-export const canEditContent = (q) => q.status === 'draft';
+export const canEditContent = (q) => q.status === 'draft' && !q.issuedAt;
 
 export function itemAmount(item) {
   return item.type === 'item' ? lineAmount(item.qty || 0, item.unitPrice || 0) : 0;

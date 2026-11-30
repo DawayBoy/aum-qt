@@ -15,6 +15,12 @@ var SCHEMA = {
 var NUMERIC = { revision: 1, validity_days: 1, total: 1, paid_total: 1, balance: 1, line_no: 1, qty: 1, unit_price: 1,
   amount: 1, my_price: 1, thaiwatsadu_price: 1, homepro_price: 1 };
 
+var STATUS_TH = { draft: 'ร่าง', sent: 'ส่งแล้ว', approved: 'อนุมัติ', rejected: 'ไม่ผ่าน' };
+function statusCode(th) {
+  for (var k in STATUS_TH) if (STATUS_TH[k] === th || k === th) return k;
+  return 'draft';
+}
+
 function toBaht(satang) { return Math.round(satang || 0) / 100; }
 function toSatang(baht) { return Math.round(Number(baht || 0) * 100); }
 function str(v) { return v == null ? '' : String(v); }
@@ -25,7 +31,7 @@ function toRows(entity, objs) {
   if (entity === 'Quotations') {
     return objs.map(function (q) {
       return [q.uid, q.qtNo, q.rev, q.fullNo, q.date, q.customer.name, q.customer.address, q.customer.phone, q.customer.taxId,
-        q.paymentTerms, q.validityDays, q.note, toBaht(q.total), toBaht(q.paidTotal), toBaht(q.balance), q.status,
+        q.paymentTerms, q.validityDays, q.note, toBaht(q.total), toBaht(q.paidTotal), toBaht(q.balance), STATUS_TH[q.status] || q.status,
         str(q.issuedAt), str(q.pdfUrl), str(q.createdAt || q.updatedAt), str(q.updatedAt)];
     });
   }
@@ -76,7 +82,7 @@ function fromRows(entity, rows, itemRows) {
         uid: str(r.uid), qtNo: str(r.qt_no), rev: Number(r.revision) || 0, fullNo: str(r.full_no), date: str(r.date),
         customer: { name: str(r.customer_name), address: str(r.address), phone: str(r.phone), taxId: str(r.tax_id) },
         paymentTerms: str(r.payment_terms), validityDays: r.validity_days === '' ? '' : Number(r.validity_days), note: str(r.note),
-        items: items[r.uid] || [], status: str(r.status) || 'draft', issuedAt: str(r.issued_at) || null, pdfUrl: str(r.pdf_url),
+        items: items[r.uid] || [], status: statusCode(str(r.status)), issuedAt: str(r.issued_at) || null, pdfUrl: str(r.pdf_url),
         createdAt: str(r.created_at), updatedAt: str(r.updated_at), dirty: false,
       };
     });
@@ -123,4 +129,20 @@ function mergeUpsert(header, existing, incoming, keyCol, updatedCol, uniqueCol) 
     }
   });
   return { rows: rows, conflicts: conflicts };
+}
+
+/** Payments whose quotation number was refused as a conflict are not written (they belong to the phone's copy). */
+function acceptedPayments(payments, quotations, conflicts) {
+  var refusedUids = {};
+  (conflicts || []).forEach(function (c) { refusedUids[c.key] = true; });
+  var refusedNos = {};
+  (quotations || []).forEach(function (q) { if (refusedUids[q.uid]) refusedNos[q.qtNo] = true; });
+  return (payments || []).filter(function (p) { return !refusedNos[p.qtNo]; });
+}
+
+/** Drop rows (Quotations or Items: uid is column 0) whose uid is in the list. */
+function withoutUids(rows, uids) {
+  var drop = {};
+  (uids || []).forEach(function (u) { drop[u] = true; });
+  return rows.filter(function (r) { return !drop[String(r[0])]; });
 }

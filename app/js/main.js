@@ -24,6 +24,7 @@ function backgroundSync() {
 window.addEventListener('online', () => { window.dispatchEvent(new Event('aum:synced')); backgroundSync(); });
 window.addEventListener('offline', () => window.dispatchEvent(new Event('aum:synced')));
 window.addEventListener('aum:changed', backgroundSync);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') backgroundSync(); });
 
 route().then(() => { window.appReady = true; backgroundSync(); });
 

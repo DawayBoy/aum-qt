@@ -94,6 +94,16 @@ function closing(q, payments) {
         h('span', {}, `( ${SHOP.signer} )`), h('span', { class: 'muted' }, `วันที่ ${toBE(q.date)}`))));
 }
 
+let ready = null;
+/** Load the Sarabun weights and the logo before measuring, or pagination uses fallback metrics. */
+export function ensureA4Ready() {
+  ready ??= Promise.all([
+    ...['400', '600', '700'].map((w) => document.fonts.load(`${w} 15px Sarabun`, 'ใบเสนอราคา AUM 0123')),
+    new Promise((resolve) => { const i = new Image(); i.onload = i.onerror = resolve; i.src = ASSET + 'logo-full.png'; }),
+  ]).catch(() => {});
+  return ready;
+}
+
 function newPage(container, q, first) {
   const table = h('div', { class: 'a4-table' }, tableHead());
   const body = h('div', { class: 'a4-body' }, first ? fullHeader(q) : contHeader(q), table);

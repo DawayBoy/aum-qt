@@ -37,7 +37,7 @@ export const tests = [
     name: 'payments on a sent quotation update preview and summary',
     fn: async ({ browser, base }) => {
       const { ctx, page } = await openApp(browser, base);
-      await seed(page, { quotations: [{ ...qt015(), status: 'sent' }] });
+      await seed(page, { quotations: [{ ...qt015(), status: 'sent', issuedAt: '2026-11-30T11:00:00.000Z' }] });
       await at(page, base, '#/q/fixture-qt015/3');
       await page.getByRole('button', { name: '+ เพิ่มการรับเงิน' }).click();
       const row = page.locator('.pay-row').first();

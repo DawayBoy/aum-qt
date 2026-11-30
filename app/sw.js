@@ -1,4 +1,5 @@
-// Offline support: app shell is precached; bump VERSION whenever app files change.
+// Offline support: app shell is precached. The deploy workflow stamps VERSION with the commit,
+// so every release installs a fresh cache; the new version takes over the next time the app is opened.
 const VERSION = 'aum-qt-v1';
 const ASSETS = [
   './',
@@ -44,7 +45,7 @@ const ASSETS = [
 ];
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(VERSION).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(VERSION).then((c) => c.addAll(ASSETS)));
 });
 
 self.addEventListener('activate', (e) => {
@@ -57,7 +58,8 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== self.location.origin) return; // Sheet sync goes straight to network
   if (e.request.mode === 'navigate') {
-    e.respondWith(fetch(e.request).catch(() => caches.match('index.html', { ignoreSearch: true })));
+    // cache first: a phone with signal bars but no data must still open the app at once
+    e.respondWith(caches.match('index.html', { ignoreSearch: true }).then((hit) => hit || fetch(e.request)));
     return;
   }
   e.respondWith(caches.match(e.request, { ignoreSearch: true }).then((hit) => hit || fetch(e.request)));

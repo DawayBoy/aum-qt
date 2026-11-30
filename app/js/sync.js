@@ -58,14 +58,25 @@ async function doFlush(force) {
   if (!navigator.onLine && !force) return { skipped: true };
   const post = client(s.scriptUrl, s.token);
 
-  // 1) PDFs first, so the pushed rows carry their Drive links
+  // 0) a phone that never synced pulls first, so it cannot overwrite or clash with the Sheet blindly
+  if (!s.lastSync) await pullAll();
+
+  // 1) PDFs first, so the pushed rows carry their Drive links. One failing PDF must not block the records.
+  let pdfFailed = 0;
   for (const item of (await store.get('kv', 'pdfQueue')) || []) {
     const blob = await store.get('pdfs', item.fullNo);
     const q = await store.get('quotations', item.uid);
     if (blob && q) {
-      const r = await post('uploadPdf', { fullNo: item.fullNo, filename: pdfFilename(q), base64: await blobToBase64(blob) });
-      q.pdfUrl = r.url; q.updatedAt = new Date().toISOString(); q.dirty = true;
-      await store.put('quotations', q);
+      try {
+        const r = await post('uploadPdf', { fullNo: item.fullNo, filename: pdfFilename(q), base64: await blobToBase64(blob) });
+        q.pdfUrl = r.url; q.updatedAt = new Date().toISOString(); q.dirty = true;
+        await store.put('quotations', q);
+        await store.del('pdfs', item.fullNo);
+      } catch (e) {
+        if (e.code === 'auth') throw e;
+        pdfFailed++;
+        continue;
+      }
     }
     const rest = ((await store.get('kv', 'pdfQueue')) || []).filter((x) => x.fullNo !== item.fullNo);
     await store.put('kv', rest, 'pdfQueue');
@@ -74,20 +85,23 @@ async function doFlush(force) {
   // 2) records
   const allQ = await store.getAll('quotations');
   const allP = await store.getAll('payments');
-  const quotations = allQ.filter((q) => q.dirty && !isUntouched(q)).map((q) => {
+  const deletedUids = allQ.filter((q) => q.deleted && q.dirty).map((q) => q.uid);
+  const quotations = allQ.filter((q) => q.dirty && !q.deleted && !isUntouched(q)).map((q) => {
     const { total } = totals(q.items);
     const sum = paymentSummary(total, allP.filter((p) => p.qtNo === q.qtNo));
     return { ...q, total, paidTotal: sum.paid, balance: sum.balance };
   });
   const payments = allP.filter((p) => p.dirty);
   const catalog = (await store.getAll('catalog')).filter((c) => c.dirty);
-  const lastQtNo = Math.max(s.lastQtNo, maxNo(allQ));
-  const res = await post('push', { quotations, payments, catalog, lastQtNo });
+  // only issued quotations consume numbers; a draft (or a typo in one) must not move the counter
+  const lastQtNo = Math.max(s.lastQtNo, maxNo(allQ.filter((q) => q.issuedAt && !q.deleted)));
+  const res = await post('push', { quotations, payments, catalog, lastQtNo, deletedUids });
 
   const refused = new Set((res.conflicts || []).map((c) => c.key));
+  const refusedNos = new Set(quotations.filter((q) => refused.has(q.uid)).map((q) => q.qtNo));
   const clean = async (name, sent, key) => {
     for (const x of sent) {
-      if (refused.has(x[key])) continue;
+      if (refused.has(x[key]) || (name === 'payments' && refusedNos.has(x.qtNo))) continue;
       const cur = await store.get(name, x[key]);
       if (cur && cur.updatedAt === x.updatedAt) { cur.dirty = false; await store.put(name, cur); }
     }
@@ -95,9 +109,11 @@ async function doFlush(force) {
   await clean('quotations', quotations, 'uid');
   await clean('payments', payments, 'id');
   await clean('catalog', catalog, 'id');
-  await store.saveSettings({ lastSync: new Date().toISOString(), lastQtNo: Math.max(lastQtNo, res.lastQtNo || 0) });
+  for (const uid of deletedUids) await store.del('quotations', uid);
+  await store.saveSettings({ lastSync: new Date().toISOString(), lastQtNo: Math.max(lastQtNo, res.lastQtNo || 0),
+    conflictUids: [...refused], pdfFailed });
   const conflicts = (res.conflicts || []).map((c) => c.fullNo);
-  const result = { pushed: quotations.length + payments.length + catalog.length, conflicts };
+  const result = { pushed: quotations.length + payments.length + catalog.length + deletedUids.length, conflicts, pdfFailed };
   window.lastSyncResult = result;
   window.dispatchEvent(new Event('aum:synced'));
   return result;

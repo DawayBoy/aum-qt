@@ -20,7 +20,7 @@ export const tests = [
     name: 'sent quotation offers Revise, not edit; shows balance',
     fn: async ({ browser, base }) => {
       const { ctx, page } = await openApp(browser, base);
-      await seed(page, { quotations: [{ ...qt015(), status: 'sent' }], payments: qt015Payments() });
+      await seed(page, { quotations: [{ ...qt015(), status: 'sent', issuedAt: '2026-11-30T11:00:00.000Z' }], payments: qt015Payments() });
       await page.reload(); await page.waitForFunction(() => window.appReady === true);
       const card = page.locator('.qt-card', { hasText: 'QT015' });
       await card.waitFor();

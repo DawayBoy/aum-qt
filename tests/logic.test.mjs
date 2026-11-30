@@ -53,3 +53,20 @@ test('mergeUpsert reports same full_no with a different uid as conflict', () => 
   assert.deepEqual(plain(r.rows), [['u1', 'QT016', '2026-01-01']]);
   assert.deepEqual(plain(r.conflicts), [{ key: 'u2', fullNo: 'QT016', reason: 'exists' }]);
 });
+
+test('status is stored in Thai in the Sheet and read back as code', () => {
+  const q = { ...qt015(), status: 'approved', total: 0, paidTotal: 0, balance: 0 };
+  const row = L.toRows('Quotations', [q])[0];
+  assert.equal(row[L.SCHEMA.Quotations.indexOf('status')], 'อนุมัติ');
+  assert.equal(plain(L.fromRows('Quotations', [row], []))[0].status, 'approved');
+});
+test('payments of refused quotation numbers are held back', () => {
+  const pays = [{ qtNo: 'QT016', id: 'a' }, { qtNo: 'QT015', id: 'b' }];
+  const qs = [{ uid: 'u1', qtNo: 'QT016' }, { uid: 'u2', qtNo: 'QT015' }];
+  assert.deepEqual(plain(L.acceptedPayments(pays, qs, [{ key: 'u1' }])).map((p) => p.id), ['b']);
+});
+test('deleted quotations are removed from rows', () => {
+  const header = L.SCHEMA.Quotations;
+  const row = (uid) => header.map((h) => (h === 'uid' ? uid : ''));
+  assert.deepEqual(plain(L.withoutUids([row('a'), row('b')], ['a'])).map((r) => r[0]), ['b']);
+});

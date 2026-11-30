@@ -13,7 +13,7 @@ export const tests = [
     name: 'typing an existing number offers Revise and keeps old number',
     fn: async ({ browser, base }) => {
       const { ctx, page } = await openApp(browser, base);
-      await seed(page, { quotations: [{ ...qt015(), status: 'sent' }] }); await reloadApp(page);
+      await seed(page, { quotations: [{ ...qt015(), status: 'sent', issuedAt: '2026-11-30T11:00:00.000Z' }] }); await reloadApp(page);
       await newDraft(page);
       const no = page.getByLabel('เลขที่ใบเสนอราคา');
       assert.equal(await no.inputValue(), 'QT016');
@@ -76,7 +76,7 @@ export const tests = [
     name: 'issued quotation is read-only with Revise banner',
     fn: async ({ browser, base }) => {
       const { ctx, page } = await openApp(browser, base);
-      await seed(page, { quotations: [{ ...qt015(), status: 'sent' }] });
+      await seed(page, { quotations: [{ ...qt015(), status: 'sent', issuedAt: '2026-11-30T11:00:00.000Z' }] });
       await page.goto(base + '/app/index.html#/q/fixture-qt015/1'); await reloadApp(page);
       await page.getByText('ใบนี้ออก PDF แล้ว').waitFor();
       assert.ok(await page.getByLabel('ชื่อลูกค้า').isDisabled());

@@ -28,7 +28,7 @@ function doPost(e) {
   var token = PropertiesService.getScriptProperties().getProperty('TOKEN');
   if (!token || req.token !== token) return json({ ok: false, error: 'auth' });
   var lock = LockService.getScriptLock();
-  lock.waitLock(20000);
+  if (!lock.tryLock(20000)) return json({ ok: false, error: 'busy' });
   try {
     if (req.action === 'push') return json(push(req));
     if (req.action === 'pull') return json(pull());
@@ -81,6 +81,11 @@ function setLastQtNo(n) {
 
 function push(req) {
   var conflicts = [];
+  var deleted = (req.deletedUids || []);
+  if (deleted.length) {
+    writeRows('Quotations', withoutUids(readRows('Quotations'), deleted));
+    writeRows('Items', withoutUids(readRows('Items'), deleted));
+  }
   var qs = req.quotations || [];
   if (qs.length) {
     var r = mergeUpsert(SCHEMA.Quotations, readRows('Quotations'), toRows('Quotations', qs), 'uid', 'updated_at', 'full_no');
@@ -94,8 +99,9 @@ function push(req) {
     var keep = readRows('Items').filter(function (row) { return !uids[row[0]]; });
     writeRows('Items', keep.concat(toRows('Items', accepted)));
   }
-  if ((req.payments || []).length) {
-    writeRows('Payments', mergeUpsert(SCHEMA.Payments, readRows('Payments'), toRows('Payments', req.payments), 'id', 'updated_at').rows);
+  var pays = acceptedPayments(req.payments, qs, conflicts);
+  if (pays.length) {
+    writeRows('Payments', mergeUpsert(SCHEMA.Payments, readRows('Payments'), toRows('Payments', pays), 'id', 'updated_at').rows);
   }
   if ((req.catalog || []).length) {
     writeRows('Catalog', mergeUpsert(SCHEMA.Catalog, readRows('Catalog'), toRows('Catalog', req.catalog), 'id', 'updated_at').rows);

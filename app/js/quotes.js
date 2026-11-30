@@ -19,10 +19,18 @@ export async function upcomingQtNo() {
   return nextQtNo(await existingQtNos(), s.lastQtNo);
 }
 
+let changedTimer;
+/** Ask the app to sync soon (debounced) after any local change. */
+export function notifyChanged() {
+  clearTimeout(changedTimer);
+  changedTimer = setTimeout(() => window.dispatchEvent(new Event('aum:changed')), 1500);
+}
+
 export async function save(q) {
   q.updatedAt = now();
   q.dirty = true;
   await store.put('quotations', q);
+  notifyChanged();
   return q;
 }
 
@@ -63,7 +71,41 @@ export async function savePayment(p) {
   p.updatedAt = now();
   p.dirty = true;
   await store.put('payments', p);
+  // the quotation rows carry paid_total / balance, so they must be re-sent too
+  for (const q of await allQuotations()) {
+    if (q.qtNo === p.qtNo) { q.updatedAt = now(); q.dirty = true; await store.put('quotations', q); }
+  }
+  notifyChanged();
   return p;
+}
+
+/** Delete a never-issued draft. Untouched ones vanish; others are removed from the Sheet on next sync. */
+export async function deleteDraft(q) {
+  if (q.issuedAt) throw new Error('issued versions cannot be deleted');
+  const siblings = (await allQuotations()).filter((x) => x.qtNo === q.qtNo && x.uid !== q.uid);
+  if (!siblings.length) {
+    for (const p of await paymentsFor(q.qtNo)) { p.deleted = true; await savePayment(p); }
+  }
+  if (isUntouched(q)) { await store.del('quotations', q.uid); return; }
+  q.deleted = true; q.updatedAt = now(); q.dirty = true;
+  await store.put('quotations', q);
+  notifyChanged();
+}
+
+/** Give a quotation number (all its local versions and payments) a new number. Used to resolve Sheet conflicts. */
+export async function renumber(oldQtNo, newQtNo) {
+  const { formatFullNo } = await import('./numbering.js');
+  for (const x of await allQuotations()) {
+    if (x.qtNo !== oldQtNo) continue;
+    x.qtNo = newQtNo; x.fullNo = formatFullNo(newQtNo, x.rev); x.updatedAt = now(); x.dirty = true;
+    await store.put('quotations', x);
+  }
+  for (const p of await store.getAll('payments')) {
+    if (p.qtNo !== oldQtNo) continue;
+    p.qtNo = newQtNo; p.updatedAt = now(); p.dirty = true;
+    await store.put('payments', p);
+  }
+  notifyChanged();
 }
 
 export function summary(q, payments) {

@@ -4,7 +4,7 @@ import * as store from '../store.js';
 import { newPayment, PAYMENT_TYPES } from '../model.js';
 import { fmt, parseAmount } from '../money.js';
 import { todayIso } from '../date.js';
-import { renderA4Pages } from '../a4.js';
+import { renderA4Pages, ensureA4Ready } from '../a4.js';
 import { exportPdf, sharePdf, pdfFilename } from '../pdf.js';
 import { field, toast } from './components.js';
 import { queuePdf } from '../sync.js';
@@ -14,6 +14,7 @@ const A4H = 1123;
 
 export async function render(ctx) {
   const { q, body } = ctx;
+  await ensureA4Ready();
   let payments = await Q.paymentsFor(q.qtNo);
 
   // ---------- scaled live preview
@@ -66,30 +67,38 @@ export async function render(ctx) {
 
   // ---------- issue
   const issueBtn = h('button', { class: 'btn primary', type: 'button' });
-  const setIssueLabel = () => { issueBtn.textContent = q.status === 'draft' ? 'สร้าง PDF + บันทึก' : 'สร้าง PDF ใหม่'; };
+  const setIssueLabel = () => { issueBtn.textContent = q.issuedAt ? 'สร้าง PDF ใหม่' : 'สร้าง PDF + บันทึก'; };
   issueBtn.addEventListener('click', async () => {
     if (!q.items.length) { toast('ยังไม่มีรายการ'); return; }
     issueBtn.disabled = true; issueBtn.textContent = 'กำลังสร้าง PDF…';
+    const off = h('div', { class: 'offscreen' });
     try {
-      const off = h('div', { class: 'offscreen' });
       document.body.append(off);
       const pages = renderA4Pages(off, q, payments);
       const blob = await exportPdf(pages);
-      off.remove();
-      if (q.status === 'draft') { q.status = 'sent'; q.issuedAt = new Date().toISOString(); }
+      if (!q.issuedAt) { q.status = 'sent'; q.issuedAt = new Date().toISOString(); }
       await Q.save(q);
       await store.put('pdfs', blob, q.fullNo);
       await queuePdf(q.fullNo, q.uid);
+      await store.put('kv', blob, `lastpdf:${q.uid}`);
+      shareBtn.hidden = false;
       const how = await sharePdf(blob, pdfFilename(q));
-      toast(how === 'shared' ? 'แชร์แล้ว · บันทึกแล้ว' : 'บันทึก PDF แล้ว');
+      toast(how === 'shared' ? 'แชร์แล้ว · บันทึกแล้ว' : 'บันทึก PDF แล้ว — กด "แชร์ PDF" เพื่อส่ง LINE');
       window.dispatchEvent(new Event('aum:changed'));
     } catch (e) {
       toast(`สร้าง PDF ไม่สำเร็จ: ${e.message}`);
     } finally {
+      off.remove();
       issueBtn.disabled = false; setIssueLabel();
     }
   });
   setIssueLabel();
+  // Sharing needs a fresh tap: building a PDF can outlast the browser's permission window.
+  const shareBtn = h('button', { class: 'btn', type: 'button', hidden: true, onClick: async () => {
+    const blob = await store.get('kv', `lastpdf:${q.uid}`);
+    if (blob) await sharePdf(blob, pdfFilename(q));
+  } }, icon('share', 18), ' แชร์ PDF');
+  if (await store.get('kv', `lastpdf:${q.uid}`)) shareBtn.hidden = false;
 
   body.append(
     preview,
@@ -103,7 +112,7 @@ export async function render(ctx) {
       sum),
     h('div', { class: 'footbar' }, h('div', { class: 'inner' },
       h('button', { class: 'btn', type: 'button', onClick: () => openFull(q, payments) }, 'ดูเต็มจอ'),
-      issueBtn)));
+      shareBtn, issueBtn)));
   drawPayments();
 }
 

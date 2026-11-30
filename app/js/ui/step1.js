@@ -13,7 +13,14 @@ export async function render(ctx) {
   let discarded = false;
   const save = Q.debounce(async () => { if (discarded) return; await Q.save(q); ctx.refreshTitle(); });
   window.addEventListener('hashchange', () => save.flush(), { once: true });
+  const onHide = () => { if (document.visibilityState === 'hidden') save.flush(); };
+  document.addEventListener('visibilitychange', onHide);
+  window.addEventListener('hashchange', () => document.removeEventListener('visibilitychange', onHide), { once: true });
+  const conflicted = (settings.conflictUids || []).includes(q.uid);
 
+  if (conflicted) {
+    body.append(h('div', { class: 'banner' }, `${q.qtNo} ซ้ำกับใน Sheet — ใส่เลขที่ใหม่ด้านล่าง`));
+  }
   if (locked) {
     body.append(h('div', { class: 'banner' }, h('span', {}, 'ใบนี้ออก PDF แล้ว — ทำ Revise เพื่อแก้'),
       h('button', { class: 'btn', type: 'button', onClick: async () => { const r = await Q.createRevision(q); location.hash = `#/q/${r.uid}/1`; } }, 'ทำ Revise')));
@@ -22,10 +29,19 @@ export async function render(ctx) {
   // --- number & date
   const others = (await Q.existingQtNos()).filter((n) => n !== q.qtNo);
   const numHint = h('span', { class: 'hint' });
-  const num = h('input', { type: 'text', value: q.fullNo, id: 'f-no', disabled: locked || q.rev > 0, autocapitalize: 'characters' });
+  const num = h('input', { type: 'text', value: conflicted ? q.qtNo : q.fullNo, id: 'f-no', disabled: !conflicted && (locked || q.rev > 0), autocapitalize: 'characters' });
   num.addEventListener('blur', async () => {
     if (num.value === q.fullNo) return;
     const r = checkManualQtNo(num.value, others);
+    if (r.ok && conflicted) {
+      const old = q.qtNo;
+      await Q.renumber(old, r.qtNo);
+      await store.saveSettings({ conflictUids: (settings.conflictUids || []).filter((u) => u !== q.uid) });
+      const fresh = await store.get('quotations', q.uid);
+      Object.assign(q, fresh); num.value = q.fullNo; num.disabled = locked || q.rev > 0; ctx.refreshTitle();
+      numHint.className = 'hint ok'; numHint.replaceChildren(`เปลี่ยนเป็น ${q.qtNo} แล้ว — จะซิงก์ใหม่อัตโนมัติ`);
+      return;
+    }
     if (r.ok) {
       q.qtNo = r.qtNo; q.fullNo = formatFullNo(r.qtNo, q.rev); num.value = q.fullNo;
       numHint.className = 'hint ok'; numHint.replaceChildren('ไม่ซ้ำกับใบเก่า');

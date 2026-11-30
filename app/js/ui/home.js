@@ -69,6 +69,12 @@ async function actions(q, all) {
       h('div', { class: 'grid' },
         h('button', { class: 'btn', type: 'button', onClick: () => go(`#/q/${q.uid}/3`) }, 'เปิด / รับเงิน'),
         h('button', { class: 'btn', type: 'button', onClick: () => { close(); statusSheet(q); } }, 'เปลี่ยนสถานะ')));
+    if (!q.issuedAt) {
+      sheet.append(h('button', { class: 'btn', type: 'button', style: 'color:var(--bad)', onClick: async () => {
+        if (!window.confirm(`ลบใบร่าง ${q.fullNo}?`)) return;
+        await Q.deleteDraft(q); close(); window.dispatchEvent(new HashChangeEvent('hashchange'));
+      } }, 'ลบใบร่าง'));
+    }
     if (older.length) {
       sheet.append(h('small', { style: 'color:var(--muted)' }, 'ฉบับก่อนหน้า'),
         ...older.map((o) => h('button', { class: 'opt', type: 'button', onClick: () => go(`#/q/${o.uid}/3`) }, `${o.fullNo} · ${toBE(o.date)}`)));
@@ -79,6 +85,7 @@ async function actions(q, all) {
 function statusSheet(q) {
   openSheet(`สถานะ ${q.fullNo}`, (sheet, close) => {
     for (const [k, label] of Object.entries(STATUS_LABEL)) {
+      if (k === 'draft' && q.issuedAt) continue; // an issued version never goes back to editable
       sheet.append(h('button', {
         class: `opt${q.status === k ? ' primary' : ''}`, type: 'button',
         onClick: async () => { q.status = k; await Q.save(q); close(); window.dispatchEvent(new HashChangeEvent('hashchange')); },
