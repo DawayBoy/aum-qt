@@ -26,3 +26,7 @@ window.addEventListener('offline', () => window.dispatchEvent(new Event('aum:syn
 window.addEventListener('aum:changed', backgroundSync);
 
 route().then(() => { window.appReady = true; backgroundSync(); });
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
