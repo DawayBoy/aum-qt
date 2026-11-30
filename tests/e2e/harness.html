@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="../../app/css/a4.css">
+<style>body{margin:0;background:#ccc}</style>
+</head>
+<body>
+<div id="out"></div>
+<script type="module">
+import { renderA4Pages } from '../../app/js/a4.js';
+import { qt015, qt015Payments } from '../fixtures/qt015.js';
+
+function longCase() {
+  const q = qt015();
+  q.items = Array.from({ length: 45 }, (_, i) => ({
+    type: 'item', qty: 1, unit: 'ชิ้น', unitPrice: 10000, highlight: i % 7 === 0,
+    desc: `รายการทดสอบที่ ${i + 1} คำอธิบายยาวพอสมควรเพื่อให้ขึ้นบรรทัดที่สองในตาราง เช่น สายไฟ THW 1*16 SQMM สีดำ พร้อมค่าแรงติดตั้ง`,
+  }));
+  q.items.push({ type: 'note', desc: 'หมายเหตุท้ายรายการ', qty: 0, unit: '', unitPrice: 0, highlight: false });
+  return [q, []];
+}
+const cases = {
+  qt015: () => [qt015(), []],
+  'qt015-payments': () => [qt015(), qt015Payments()],
+  'qt015-overpaid': () => [qt015(), [{ ...qt015Payments()[0], amount: 1100000 }]],
+  long: longCase,
+};
+window.renderCase = async (name) => {
+  await document.fonts.ready;
+  const [q, p] = cases[name]();
+  const out = document.getElementById('out');
+  return renderA4Pages(out, q, p).length;
+};
+window.harnessReady = true;
+</script>
+</body>
+</html>

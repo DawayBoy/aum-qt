@@ -1,0 +1,66 @@
+@font-face { font-family: 'Sarabun'; font-weight: 400; font-display: block; src: url(../assets/fonts/sarabun-thai-400-normal.woff2) format('woff2'); unicode-range: U+0E01-0E5B, U+200C-200D, U+25CC; }
+@font-face { font-family: 'Sarabun'; font-weight: 600; font-display: block; src: url(../assets/fonts/sarabun-thai-600-normal.woff2) format('woff2'); unicode-range: U+0E01-0E5B, U+200C-200D, U+25CC; }
+@font-face { font-family: 'Sarabun'; font-weight: 700; font-display: block; src: url(../assets/fonts/sarabun-thai-700-normal.woff2) format('woff2'); unicode-range: U+0E01-0E5B, U+200C-200D, U+25CC; }
+@font-face { font-family: 'Sarabun'; font-weight: 400; font-display: block; src: url(../assets/fonts/sarabun-latin-400-normal.woff2) format('woff2'); unicode-range: U+0000-00FF, U+2000-206F, U+20AC, U+2122; }
+@font-face { font-family: 'Sarabun'; font-weight: 600; font-display: block; src: url(../assets/fonts/sarabun-latin-600-normal.woff2) format('woff2'); unicode-range: U+0000-00FF, U+2000-206F, U+20AC, U+2122; }
+@font-face { font-family: 'Sarabun'; font-weight: 700; font-display: block; src: url(../assets/fonts/sarabun-latin-700-normal.woff2) format('woff2'); unicode-range: U+0000-00FF, U+2000-206F, U+20AC, U+2122; }
+
+.a4-page {
+  width: 794px; height: 1123px; box-sizing: border-box; background: #fff; color: #0F2A44;
+  font-family: 'Sarabun', sans-serif; font-size: 15px; line-height: 1.45;
+  padding: 30px 44px 20px; display: flex; flex-direction: column; gap: 10px; overflow: hidden;
+  margin: 0 auto 24px; position: relative;
+}
+.a4-page * { box-sizing: border-box; }
+.a4-body { flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: 12px; }
+
+.a4-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; }
+.a4-brand { display: flex; flex-direction: column; gap: 6px; }
+.a4-brand img { width: 290px; height: auto; display: block; }
+.a4-phone { font-size: 13px; color: #334155; }
+.a4-title { background: #0F2A44; color: #fff; border-radius: 10px; padding: 10px 18px; display: flex; flex-direction: column; align-items: flex-end; }
+.a4-title b { font-size: 24px; line-height: 1.1; }
+.a4-title span { font-size: 13px; letter-spacing: 3px; color: #F5A623; font-weight: 600; }
+.a4-rule { height: 4px; border-radius: 2px; background: #1F6FB2; flex: none; }
+.a4-cont { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #1F6FB2; padding-bottom: 8px; }
+.a4-cont img { width: 180px; height: auto; display: block; }
+.a4-cont b { font-size: 16px; }
+
+.a4-info { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.a4-box { border: 1px solid #CBD5E1; border-radius: 10px; padding: 8px 12px; display: grid; grid-template-columns: 130px 1fr; row-gap: 2px; column-gap: 8px; align-content: start; }
+.a4-box > b { font-weight: 700; }
+.a4-box .muted { color: #64748B; }
+.a4-qtno { font-weight: 700; color: #1F6FB2; }
+
+.a4-table { border: 1px solid #0F2A44; border-radius: 8px; overflow: hidden; flex: none; }
+.a4-thead, .a4-row { display: grid; grid-template-columns: 48px 1fr 64px 60px 96px 110px; }
+.a4-thead { background: #0F2A44; color: #fff; font-weight: 700; font-size: 14px; }
+.a4-thead span { padding: 8px; }
+.a4-row { border-top: 1px solid #E2E8F0; }
+.a4-row span { padding: 4px 8px; }
+.a4-row.zebra { background: #F8FAFC; }
+.a4-row.hl { background: #FFF3B0; }
+.a4-row.note { grid-template-columns: 48px 1fr; }
+.a4-row.note span:last-child { font-style: italic; color: #334155; }
+.c { text-align: center; } .r { text-align: right; }
+
+.a4-closing { display: flex; flex-direction: column; gap: 10px; flex: 1 0 auto; }
+.a4-sum { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+.a4-words { flex: 1; border: 1px solid #CBD5E1; border-radius: 10px; padding: 10px 14px; display: flex; flex-direction: column; }
+.a4-words small { font-size: 13px; color: #475569; }
+.a4-totals { width: 340px; border: 1px solid #0F2A44; border-radius: 10px; overflow: hidden; display: flex; flex-direction: column; }
+.a4-totals div { display: flex; justify-content: space-between; padding: 4px 14px; }
+.a4-totals .grand { background: #0F2A44; color: #fff; font-weight: 700; font-size: 17px; padding: 7px 14px; }
+.a4-totals .grand.only span:last-child { color: #F5A623; }
+.a4-totals .pay { font-size: 14px; color: #334155; border-top: 1px dashed #CBD5E1; }
+.a4-totals .bal { background: #FFF4DE; border-top: 2px solid #F5A623; font-weight: 700; font-size: 18px; padding: 7px 14px; }
+.a4-notes { display: flex; flex-direction: column; gap: 2px; }
+.a4-notes u { font-weight: 700; margin-right: 8px; }
+.a4-notes .thanks { font-weight: 600; }
+.a4-signatures { margin-top: auto; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; text-align: center; font-size: 14px; }
+.a4-signatures > div { display: flex; flex-direction: column; gap: 6px; align-items: center; }
+.a4-signatures .space { height: 34px; display: flex; align-items: flex-end; font-weight: 600; }
+.a4-signatures .line { width: 100%; border-top: 1px solid #0F2A44; }
+.a4-signatures .muted { color: #475569; }
+
+.a4-footer { display: flex; justify-content: space-between; border-top: 1px solid #E2E8F0; padding-top: 6px; font-size: 12px; color: #475569; flex: none; }
