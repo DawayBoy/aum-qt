@@ -104,7 +104,7 @@ export async function render(ctx) {
         const v = parse(input.value);
         if (v === '' || settings.presets[presetKey].includes(v)) return;
         settings.presets[presetKey].push(v);
-        await store.saveSettings({ presets: settings.presets });
+        await store.saveAppSettings({ presets: structuredClone(settings.presets) });
         drawChips();
       } }, saveLabel));
     }

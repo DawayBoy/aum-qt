@@ -60,3 +60,14 @@ export async function saveSettings(patch) {
   await put('kv', next, 'settings');
   return next;
 }
+
+// Settings that follow the user to a new phone (synced to the Sheet as one JSON value).
+export const APP_SETTING_KEYS = ['presets', 'priceSites', 'pricing'];
+
+/** Save presets / price sites / pricing; marks them for upload only when something actually changed. */
+export async function saveAppSettings(patch) {
+  const cur = await getSettings();
+  const changed = APP_SETTING_KEYS.some((k) => k in patch && JSON.stringify(patch[k]) !== JSON.stringify(cur[k]));
+  if (!changed) return cur;
+  return saveSettings({ ...patch, appSettingsDirty: true, appSettingsUpdatedAt: new Date().toISOString() });
+}
