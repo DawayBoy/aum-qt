@@ -52,7 +52,7 @@ export const DEFAULT_SETTINGS = {
 
 export async function getSettings() {
   const s = (await get('kv', 'settings')) || {};
-  return { ...structuredClone(DEFAULT_SETTINGS), ...s, presets: { ...DEFAULT_SETTINGS.presets, ...(s.presets || {}) }, pricing: { ...DEFAULT_SETTINGS.pricing, ...(s.pricing || {}), byCategory: { ...(s.pricing?.byCategory || {}) } } };
+  return { ...structuredClone(DEFAULT_SETTINGS), ...s, presets: { ...structuredClone(DEFAULT_SETTINGS.presets), ...structuredClone(s.presets || {}) }, pricing: { ...DEFAULT_SETTINGS.pricing, ...(s.pricing || {}), byCategory: { ...(s.pricing?.byCategory || {}) } } };
 }
 
 export async function saveSettings(patch) {

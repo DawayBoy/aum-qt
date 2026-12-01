@@ -119,4 +119,19 @@ export const tests = [
       await ctx.close();
     },
   },
+  {
+    name: 'typing my own price is what gets saved',
+    fn: async ({ browser, base }) => {
+      const { ctx, page } = await openApp(browser, base);
+      const form = await openRefForm(page);
+      await form.getByLabel('ไทวัสดุ (บาท)').fill('128');
+      await form.getByLabel('โฮมโปร (บาท)').fill('135');
+      await form.getByLabel('ราคาของเรา / หน่วย').fill('160');
+      assert.equal(await form.getByLabel('ตั้งราคาของเราเป็นราคาแนะนำ').isChecked(), false);
+      await form.getByRole('button', { name: 'บันทึกราคา' }).click();
+      await page.waitForFunction(() => document.querySelectorAll('.sheet').length === 1);
+      assert.equal((await wire(page)).myPrice, 16000);
+      await ctx.close();
+    },
+  },
 ];

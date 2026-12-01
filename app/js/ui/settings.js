@@ -5,7 +5,7 @@ import { PRICE_SITES, CATEGORIES } from '../catalog.js';
 import { NO_MARKUP } from '../pricing.js';
 import { flushQueue, pullAll, syncErrorText } from '../sync.js';
 
-export async function renderSettings(root) {
+export async function renderSettings(root, status = '') {
   const s = await store.getSettings();
   const url = h('input', { type: 'url', value: s.scriptUrl, placeholder: 'https://script.google.com/macros/s/…/exec', id: 'set-url' });
   const token = h('input', { type: 'text', value: s.token, autocomplete: 'off', id: 'set-token' });
@@ -40,11 +40,14 @@ export async function renderSettings(root) {
     Object.assign(sites, priceSites);
     toast('บันทึกแล้ว');
   };
-  const msg = h('p', { class: 'field', role: 'status' });
+  const msg = h('p', { class: 'field', role: 'status' }, status);
   const act = async (fn) => {
     await save();
     msg.textContent = 'กำลังทำงาน…';
-    try { msg.textContent = await fn(); } catch (e) { msg.textContent = syncErrorText(e); }
+    let text;
+    try { text = await fn(); } catch (e) { msg.textContent = syncErrorText(e); return; }
+    // redraw so every field shows what the sync/restore left in storage (never a stale form)
+    await renderSettings(root, text);
   };
   root.replaceChildren(
     topbar({ title: h('b', {}, 'ตั้งค่า'), back: '#/' }),

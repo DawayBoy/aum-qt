@@ -204,5 +204,8 @@ export async function render(ctx) {
     h('button', { class: 'btn primary', type: 'button', onClick: () => ctx.go(3) }, 'ถัดไป: ตรวจ & PDF'))));
   draw();
   const editIndex = ctx.params?.get('edit');
-  if (!locked && editIndex !== null && editIndex !== undefined && q.items[Number(editIndex)]) editLine(q.items[Number(editIndex)]);
+  if (editIndex !== null && editIndex !== undefined) {
+    history.replaceState(null, '', `#/q/${q.uid}/2`);
+    if (!locked && q.items[Number(editIndex)]) editLine(q.items[Number(editIndex)]);
+  }
 }

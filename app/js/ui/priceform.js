@@ -32,6 +32,8 @@ export function priceForm(c, { pricing, sites, onSaved }) {
     hpLink.href = hpUrl.value.trim() || search.homepro;
   };
   for (const el of [tw, hp, twUrl, hpUrl]) el.addEventListener('input', refresh);
+  // a price typed by hand wins over the suggestion
+  my.addEventListener('input', () => { useSuggest.checked = false; });
   refresh();
 
   const save = h('button', { class: 'btn primary', type: 'button', onClick: async () => {

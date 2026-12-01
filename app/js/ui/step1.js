@@ -44,9 +44,10 @@ export async function render(ctx) {
     }
     if (r.ok) {
       q.qtNo = r.qtNo; q.fullNo = formatFullNo(r.qtNo, q.rev); num.value = q.fullNo;
-      if (isBelowLast(r.qtNo, settings.lastQtNo)) {
+      const lastNo = `QT${String(settings.lastQtNo).padStart(3, '0')}`;
+      if (isBelowLast(r.qtNo, settings.lastQtNo) || r.qtNo === lastNo) {
         numHint.className = 'hint warn';
-        numHint.replaceChildren(`เลขนี้ต่ำกว่าเลขล่าสุด (QT${String(settings.lastQtNo).padStart(3, '0')}) อาจซ้ำกับใบสมัย Excel`);
+        numHint.replaceChildren(`เลขนี้${r.qtNo === lastNo ? 'เท่ากับ' : 'ต่ำกว่า'}เลขล่าสุด (${lastNo}) อาจซ้ำกับใบสมัย Excel`);
       } else { numHint.className = 'hint ok'; numHint.replaceChildren('ไม่ซ้ำกับใบเก่า'); }
       save(); await save.flush();
     } else {

@@ -124,6 +124,8 @@ export const tests = [
       await at(page, base, '#/settings');
       await page.getByRole('button', { name: 'กู้ข้อมูลจาก Sheet' }).click();
       await page.getByText(/กู้ข้อมูลแล้ว/).waitFor();
+      // the page itself shows the restored values (no navigation)
+      assert.equal(await page.getByLabel('% ค่าดำเนินการ (ทุกหมวด)').inputValue(), '10');
       await at(page, base, '#/settings');
       assert.equal(await page.getByLabel('% ค่าดำเนินการ (ทุกหมวด)').inputValue(), '10');
       assert.equal(await page.getByLabel('ราคาเก่าเมื่อเกิน (วัน)').inputValue(), '30');

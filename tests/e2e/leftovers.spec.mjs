@@ -12,9 +12,10 @@ export const tests = [
       await seed(page, { quotations: [draft()] });
       await at(page, base, '#/q/d1/3');
       await page.locator('.preview .a4-row[data-index="6"]').first().click({ force: true });
-      await page.waitForURL(/#\/q\/d1\/2\?edit=6$/);
       const sheet = page.locator('.sheet');
       await sheet.waitFor();
+      // the edit request is consumed, so back/reload never reopens a (possibly different) line
+      await page.waitForURL(/#\/q\/d1\/2$/);
       const items = qt015().items;
       assert.equal(await sheet.getByLabel('รายละเอียด').inputValue(), items[6].desc);
       assert.deepEqual(errors, []);
@@ -72,6 +73,36 @@ export const tests = [
       await page.getByRole('button', { name: '+ เพิ่มรายการ' }).click();
       await page.locator('.sheet .chip').first().waitFor();
       assert.deepEqual(await small(), [], 'catalog sheet');
+      await ctx.close();
+    },
+  },
+  {
+    name: 'typing the last Excel number also warns',
+    fn: async ({ browser, base }) => {
+      const { ctx, page } = await openApp(browser, base);
+      await seed(page, { quotations: [draft()] });
+      await at(page, base, '#/q/d1/1');
+      await page.locator('#f-no').fill('15');
+      await page.locator('#f-no').blur();
+      await page.getByText('เลขนี้เท่ากับเลขล่าสุด (QT015) อาจซ้ำกับใบสมัย Excel').waitFor();
+      await ctx.close();
+    },
+  },
+  {
+    name: 'first preset saved on a fresh install survives reload',
+    fn: async ({ browser, base }) => {
+      const { ctx, page } = await openApp(browser, base);
+      await page.getByRole('button', { name: /ใบเสนอราคาใหม่/ }).click();
+      await page.waitForURL(/#\/q\/[^/]+\/1$/);
+      await page.getByLabel('เงื่อนไขการชำระเงิน').fill('จ่ายสดทันที');
+      await page.getByRole('button', { name: 'บันทึกเงื่อนไขนี้เป็นตัวเลือก' }).click();
+      await page.getByRole('button', { name: 'จ่ายสดทันที' }).waitFor();
+      await page.waitForTimeout(300);
+      const s = await page.evaluate(async () => (await import('./js/store.js')).get('kv', 'settings'));
+      assert.ok(s?.presets?.paymentTerms?.includes('จ่ายสดทันที'), JSON.stringify(s?.presets));
+      assert.equal(s.appSettingsDirty, true);
+      const d = await page.evaluate(async () => (await import('./js/store.js')).DEFAULT_SETTINGS.presets.paymentTerms.length);
+      assert.equal(d, 2);
       await ctx.close();
     },
   },
