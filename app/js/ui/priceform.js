@@ -7,10 +7,11 @@ import { todayIso } from '../date.js';
 import { saveCatalog } from '../catalog-store.js';
 import { field } from './components.js';
 
+// blank → 0 (no price from that shop); unreadable or negative → NaN
 const amountOrZero = (el) => {
   if (!el.value.trim()) return 0;
   const v = parseAmount(el.value);
-  return Number.isNaN(v) || v < 0 ? 0 : v;
+  return Number.isNaN(v) || v < 0 ? NaN : v;
 };
 
 export function priceForm(c, { pricing, sites, onSaved }) {
@@ -25,7 +26,11 @@ export function priceForm(c, { pricing, sites, onSaved }) {
   const twLink = h('a', { class: 'btn small', target: '_blank', rel: 'noopener' }, 'เปิดไทวัสดุ');
   const hpLink = h('a', { class: 'btn small', target: '_blank', rel: 'noopener' }, 'เปิดโฮมโปร');
 
-  const current = () => ({ ...c, twPrice: amountOrZero(tw), hpPrice: amountOrZero(hp) });
+  const current = () => ({ ...c, twPrice: amountOrZero(tw) || 0, hpPrice: amountOrZero(hp) || 0 });
+  // typing a shop price (even the same one) confirms it is current; editing only links or my price does not
+  let confirmed = false;
+  for (const el of [tw, hp]) el.addEventListener('input', () => { confirmed = true; });
+  const err = h('span', { class: 'hint err', role: 'alert' });
   const refresh = () => {
     suggest.textContent = suggestionText(suggestedPrice(current(), pricing));
     twLink.href = twUrl.value.trim() || search.thaiwatsadu;
@@ -37,14 +42,18 @@ export function priceForm(c, { pricing, sites, onSaved }) {
   refresh();
 
   const save = h('button', { class: 'btn primary', type: 'button', onClick: async () => {
+    const twv = amountOrZero(tw); const hpv = amountOrZero(hp); const myVal = parseAmount(my.value);
+    const bad = [[twv, 'ไทวัสดุ'], [hpv, 'โฮมโปร'], [!useSuggest.checked && (Number.isNaN(myVal) || myVal < 0) ? NaN : 0, 'ราคาของเรา']]
+      .filter(([v]) => Number.isNaN(v)).map(([, n]) => n);
+    if (bad.length) { err.textContent = `ราคาไม่ถูกต้อง: ${bad.join(', ')} — ใส่ตัวเลข เช่น 128 หรือ 1,250.50`; return; }
+    err.textContent = '';
     const next = current();
     const s = suggestedPrice(next, pricing);
-    const myVal = parseAmount(my.value);
     Object.assign(c, {
       twPrice: next.twPrice, hpPrice: next.hpPrice,
       twUrl: twUrl.value.trim(), hpUrl: hpUrl.value.trim(),
       myPrice: useSuggest.checked && s ? s.price : (Number.isNaN(myVal) ? c.myPrice : myVal),
-      refUpdated: todayIso(),
+      refUpdated: confirmed ? todayIso() : (c.refUpdated || ''),
     });
     await saveCatalog(c);
     onSaved?.(c);
@@ -57,5 +66,5 @@ export function priceForm(c, { pricing, sites, onSaved }) {
     h('label', { class: 'check' }, useSuggest, 'ตั้งราคาของเราเป็นราคาแนะนำ'),
     field('ราคาของเรา / หน่วย', my),
     field('ลิงก์ไทวัสดุ', twUrl), field('ลิงก์โฮมโปร', hpUrl),
-    save);
+    err, save);
 }

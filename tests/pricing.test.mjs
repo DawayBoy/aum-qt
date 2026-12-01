@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { suggestedPrice, ageDays, isStale, suggestionText, marketBase, markupFor } from '../app/js/pricing.js';
+import { suggestedPrice, ageDays, isStale, suggestionText, marketBase, markupFor, staleLabel } from '../app/js/pricing.js';
 
 const P = { markupPct: 13, byCategory: {}, staleDays: 60 };
 
@@ -27,4 +27,13 @@ test('ageDays and isStale', () => {
 });
 test('suggestionText', () => {
   assert.equal(suggestionText(suggestedPrice({ twPrice: 12800, hpPrice: 13500 }, P)), 'ราคาแนะนำ ฿153.00 (ตลาด ฿135.00 โฮมโปร + 13%)');
+});
+
+test('staleLabel names why a price needs updating', () => {
+  const T = '2026-12-01';
+  assert.equal(staleLabel({ twPrice: 0, hpPrice: 0, category: 'สายไฟ' }, P, T), '⚠ ยังไม่มีราคาตลาด');
+  assert.equal(staleLabel({ twPrice: 100, refUpdated: '', category: 'สายไฟ' }, P, T), '⚠ ไม่ทราบวันที่อัปเดตราคา');
+  assert.equal(staleLabel({ twPrice: 100, refUpdated: '2026-09-17', category: 'สายไฟ' }, P, T), '⚠ ราคาเก่า 75 วัน');
+  assert.equal(staleLabel({ twPrice: 100, refUpdated: '2026-11-20', category: 'สายไฟ' }, P, T), null);
+  assert.equal(staleLabel({ twPrice: 0, category: 'ค่าแรง' }, P, T), null);
 });

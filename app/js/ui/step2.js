@@ -7,7 +7,7 @@ import { searchCatalog, priceGuideLinks, guideText, seedCatalog, CATEGORIES, PRI
 import { field, openSheet, toast } from './components.js';
 import { loadCatalog, saveCatalog } from '../catalog-store.js';
 import { priceForm } from './priceform.js';
-import { suggestedPrice, suggestionText, isStale, ageDays, markupFor } from '../pricing.js';
+import { suggestedPrice, suggestionText, staleLabel } from '../pricing.js';
 import { todayIso } from '../date.js';
 
 const qtyText = (n) => String(n);
@@ -39,19 +39,35 @@ export async function render(ctx) {
       actions);
   }
   // Drag starts only from the handle, so the rest of the list still scrolls normally.
+  // Near the top/bottom edge the page scrolls by itself so a line can travel past the visible screen.
   function startDrag(e, i) {
     if (e.button > 0) return;
     e.preventDefault();
     const el = e.currentTarget.closest('.line');
-    const rects = [...list.children].map((c) => c.getBoundingClientRect());
+    const sy0 = window.scrollY;
+    const mids = [...list.children].map((c) => { const r = c.getBoundingClientRect(); return r.top + sy0 + r.height / 2; });
     const y0 = e.clientY;
-    let to = i;
+    let y = e.clientY; let to = i; let raf = 0;
     el.classList.add('dragging');
-    const onMove = (ev) => {
-      el.style.transform = `translateY(${ev.clientY - y0}px)`;
-      to = rects.filter((r, j) => j !== i && r.top + r.height / 2 < ev.clientY).length;
+    const place = () => {
+      el.style.transform = `translateY(${y - y0 + window.scrollY - sy0}px)`;
+      const docY = y + window.scrollY;
+      to = mids.filter((m, j) => j !== i && m < docY).length;
     };
+    const edges = () => {
+      const top = (document.querySelector('.topbar')?.getBoundingClientRect().bottom || 0) + 40;
+      const bottom = (document.querySelector('.footbar')?.getBoundingClientRect().top || window.innerHeight) - 40;
+      return { top, bottom };
+    };
+    const tick = () => {
+      const { top, bottom } = edges();
+      const step = y < top ? -Math.min(24, (top - y) / 2 + 6) : y > bottom ? Math.min(24, (y - bottom) / 2 + 6) : 0;
+      if (step) { window.scrollBy(0, step); place(); }
+      raf = requestAnimationFrame(tick);
+    };
+    const onMove = (ev) => { y = ev.clientY; place(); };
     const onEnd = (ev) => {
+      cancelAnimationFrame(raf);
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onEnd);
       window.removeEventListener('pointercancel', onEnd);
@@ -61,6 +77,7 @@ export async function render(ctx) {
     window.addEventListener('pointermove', onMove);
     window.addEventListener('pointerup', onEnd);
     window.addEventListener('pointercancel', onEnd);
+    raf = requestAnimationFrame(tick);
   }
   function move(i, d) {
     const [x] = q.items.splice(i, 1);
@@ -142,14 +159,10 @@ export async function render(ctx) {
         });
         sync();
         const sug = suggestedPrice(c, settings.pricing);
-        const isMaterial = markupFor(c.category || '', settings.pricing) !== null;
         const suggestRow = sug ? h('div', { class: 'suggest row' }, h('span', {}, suggestionText(sug)),
           h('button', { class: 'btn small', type: 'button', onClick: () => { price = sug.price; priceIn.value = fmt(price); sync(); } }, 'ใช้ราคานี้')) : null;
-        let warn = null;
-        if (isMaterial && isStale(c, settings.pricing, todayIso())) {
-          const age = sug ? ageDays(c.refUpdated, todayIso()) : null;
-          warn = h('span', { class: 'warn' }, sug && age !== null ? `⚠ ราคาเก่า ${age} วัน` : '⚠ ยังไม่มีราคาตลาด');
-        }
+        const label = staleLabel(c, settings.pricing, todayIso());
+        const warn = label ? h('span', { class: 'warn' }, label) : null;
         requestAnimationFrame(() => card.scrollIntoView({ block: 'nearest', behavior: 'smooth' }));
         const card = h('div', { class: 'cat-card on' },
           h('div', { class: 'row' }, h('b', {}, c.name), h('span', { class: 'muted' }, `${fmt(c.myPrice)} / ${c.unit}`)),

@@ -106,4 +106,26 @@ export const tests = [
       await ctx.close();
     },
   },
+  {
+    name: 'dragging to the screen edge scrolls the list',
+    fn: async ({ browser, base }) => {
+      const { ctx, page } = await openApp(browser, base, { viewport: { width: 390, height: 600 } });
+      await seed(page, { quotations: [draft()] });
+      await at(page, base, '#/q/d1/2');
+      const lines = page.locator('.line');
+      const n = await lines.count();
+      const last = (await lines.nth(n - 1).innerText()).split('\n')[0];
+      const handle = lines.nth(n - 1).getByRole('button', { name: 'ลากเพื่อย้าย' });
+      await handle.scrollIntoViewIfNeeded();
+      const hb = await handle.boundingBox();
+      await page.mouse.move(hb.x + hb.width / 2, hb.y + hb.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(hb.x + hb.width / 2, 20, { steps: 10 });
+      await page.waitForFunction(() => window.scrollY === 0, null, { timeout: 6000 });
+      await page.mouse.move(hb.x + hb.width / 2, 22);
+      await page.mouse.up();
+      assert.equal((await lines.nth(0).innerText()).split('\n')[0], last);
+      await ctx.close();
+    },
+  },
 ];

@@ -43,3 +43,12 @@ export function suggestionText(s) {
   if (!s) return 'ยังไม่มีราคาแนะนำ';
   return `ราคาแนะนำ ฿${fmt(s.price)} (ตลาด ฿${fmt(s.base)} ${s.shop} + ${s.pct}%)`;
 }
+
+/** Why a material's market price needs updating, or null when it is fine (labor never warns). */
+export function staleLabel(c, pricing, todayIso) {
+  if (markupFor(c?.category || '', pricing) === null) return null;
+  if (!marketBase(c)) return '⚠ ยังไม่มีราคาตลาด';
+  const age = ageDays(c.refUpdated, todayIso);
+  if (age === null) return '⚠ ไม่ทราบวันที่อัปเดตราคา';
+  return age > (pricing?.staleDays ?? 60) ? `⚠ ราคาเก่า ${age} วัน` : null;
+}

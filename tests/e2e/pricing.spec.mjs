@@ -14,6 +14,17 @@ async function openRefForm(page) {
   await form.getByRole('button', { name: 'บันทึกราคา' }).waitFor();
   return form;
 }
+async function seedWire(page, extra) {
+  await page.evaluate(async (extra) => {
+    const store = await import('./js/store.js');
+    const { seedCatalog } = await import('./js/catalog.js');
+    for (const c of seedCatalog()) {
+      if (c.name === 'สายไฟ THW 1*16 SQMM สีดำ') Object.assign(c, extra);
+      await store.put('catalog', c);
+    }
+    await store.saveSettings({ catalogSeeded: true });
+  }, extra);
+}
 const wire = (page) => page.evaluate(async () => {
   const store = await import('./js/store.js');
   return (await store.getAll('catalog')).find((c) => c.name === 'สายไฟ THW 1*16 SQMM สีดำ');
@@ -131,6 +142,58 @@ export const tests = [
       await form.getByRole('button', { name: 'บันทึกราคา' }).click();
       await page.waitForFunction(() => document.querySelectorAll('.sheet').length === 1);
       assert.equal((await wire(page)).myPrice, 16000);
+      await ctx.close();
+    },
+  },
+  {
+    name: 'editing only my price keeps the market date; retyping a shop price re-confirms it',
+    fn: async ({ browser, base }) => {
+      const { ctx, page } = await openApp(browser, base);
+      await seedWire(page, { twPrice: 12800, refUpdated: '2026-01-01' });
+      let form = await openRefForm(page);
+      await form.getByLabel('ราคาของเรา / หน่วย').fill('150');
+      await form.getByRole('button', { name: 'บันทึกราคา' }).click();
+      await page.waitForFunction(() => document.querySelectorAll('.sheet').length === 1);
+      let c = await wire(page);
+      assert.equal(c.myPrice, 15000); assert.equal(c.refUpdated, '2026-01-01');
+      await page.locator('.sheet').getByRole('button', { name: 'ใส่ราคาอ้างอิง' }).click();
+      form = page.locator('.sheet').last();
+      await form.getByLabel('ไทวัสดุ (บาท)').fill('128.00');
+      await form.getByRole('button', { name: 'บันทึกราคา' }).click();
+      await page.waitForFunction(() => document.querySelectorAll('.sheet').length === 1);
+      c = await wire(page);
+      assert.equal(c.refUpdated, await today(page));
+      await ctx.close();
+    },
+  },
+  {
+    name: 'invalid shop price shows an error and saves nothing',
+    fn: async ({ browser, base }) => {
+      const { ctx, page } = await openApp(browser, base);
+      await seedWire(page, { twPrice: 12800, refUpdated: '2026-01-01' });
+      const form = await openRefForm(page);
+      await form.getByLabel('ไทวัสดุ (บาท)').fill('12x');
+      await form.getByRole('button', { name: 'บันทึกราคา' }).click();
+      await form.getByText('ราคาไม่ถูกต้อง').first().waitFor();
+      assert.equal(await page.locator('.sheet').count(), 2);
+      const c = await wire(page);
+      assert.equal(c.twPrice, 12800); assert.equal(c.refUpdated, '2026-01-01');
+      await ctx.close();
+    },
+  },
+  {
+    name: 'market price without a date is labelled as unknown date',
+    fn: async ({ browser, base }) => {
+      const { ctx, page } = await openApp(browser, base);
+      await seedWire(page, { twPrice: 12800, refUpdated: '' });
+      await page.getByRole('button', { name: /ใบเสนอราคาใหม่/ }).click();
+      await page.getByRole('button', { name: 'ถัดไป: ใส่รายการ' }).click();
+      await page.getByRole('button', { name: '+ เพิ่มรายการ' }).click();
+      const sheet = page.locator('.sheet');
+      await sheet.getByRole('searchbox').fill('16 SQMM');
+      await sheet.getByRole('button', { name: /สายไฟ THW 1\*16 SQMM สีดำ/ }).click();
+      const t = await sheet.locator('.cat-card.on').innerText();
+      assert.ok(t.includes('⚠ ไม่ทราบวันที่อัปเดตราคา') && !t.includes('ยังไม่มีราคาตลาด'), t);
       await ctx.close();
     },
   },

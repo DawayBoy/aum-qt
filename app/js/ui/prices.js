@@ -5,7 +5,7 @@ import { fmt } from '../money.js';
 import { toBE, todayIso } from '../date.js';
 import { PRICE_SITES, seedCatalog } from '../catalog.js';
 import { loadCatalog } from '../catalog-store.js';
-import { isStale, ageDays, markupFor, marketBase } from '../pricing.js';
+import { isStale, markupFor, marketBase, staleLabel } from '../pricing.js';
 import { topbar, toast } from './components.js';
 import { priceForm } from './priceform.js';
 
@@ -40,11 +40,10 @@ export async function renderPrices(root) {
     const parts = [];
     if (c.twPrice) parts.push(`ไทวัสดุ ฿${fmt(c.twPrice)}`);
     if (c.hpPrice) parts.push(`โฮมโปร ฿${fmt(c.hpPrice)}`);
-    if (!parts.length) return '⚠ ยังไม่มีราคาตลาด';
-    const age = ageDays(c.refUpdated, today);
+    const label = staleLabel(c, pricing, today);
+    if (!parts.length) return label;
     const when = c.refUpdated ? ` · อัปเดต ${toBE(c.refUpdated).slice(0, 5)}` : '';
-    const old = isStale(c, pricing, today) ? ` ⚠ เก่า ${age ?? '?'} วัน` : '';
-    return parts.join(' · ') + when + old;
+    return parts.join(' · ') + when + (label ? ` ${label}` : '');
   }
 
   function card(c) {

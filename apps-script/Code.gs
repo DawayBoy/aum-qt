@@ -72,11 +72,16 @@ function getSetting(key) {
   return null;
 }
 
-function setSetting(key, value) {
+/** asText: keep the cell as plain text (so JSON is never turned into a number or date). */
+function setSetting(key, value, asText) {
   var sh = sheet('Settings');
   var vals = sh.getDataRange().getValues();
-  for (var i = 1; i < vals.length; i++) if (vals[i][0] === key) { sh.getRange(i + 1, 2).setValue(value); return; }
-  sh.appendRow([key, value]);
+  var row = 0;
+  for (var i = 1; i < vals.length; i++) if (vals[i][0] === key) { row = i + 1; break; }
+  if (!row) { sh.appendRow([key, '']); row = vals.length + 1; }
+  var cell = sh.getRange(row, 2);
+  if (asText) cell.setNumberFormat('@');
+  cell.setValue(value);
 }
 
 function getLastQtNo() { return Number(getSetting('last_qt_no')) || 0; }
@@ -112,8 +117,7 @@ function push(req) {
   if (req.appSettings) {
     var stored = unpackAppSettings(getSetting('app_settings'));
     if (!stored || String(req.appSettings.updatedAt || '') >= String(stored.updatedAt || '')) {
-      sheet('Settings').getRange('B:B').setNumberFormat('@');
-      setSetting('app_settings', packAppSettings(req.appSettings));
+      setSetting('app_settings', packAppSettings(req.appSettings), true);
     }
   }
   var last = Math.max(getLastQtNo(), Number(req.lastQtNo) || 0);
