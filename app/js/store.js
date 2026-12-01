@@ -47,11 +47,12 @@ export const DEFAULT_SETTINGS = {
     validity: [7, 15, 30],
     notes: [DEFAULTS.note],
   },
+  pricing: { markupPct: 13, byCategory: {}, staleDays: 60 },
 };
 
 export async function getSettings() {
   const s = (await get('kv', 'settings')) || {};
-  return { ...structuredClone(DEFAULT_SETTINGS), ...s, presets: { ...DEFAULT_SETTINGS.presets, ...(s.presets || {}) } };
+  return { ...structuredClone(DEFAULT_SETTINGS), ...s, presets: { ...DEFAULT_SETTINGS.presets, ...(s.presets || {}) }, pricing: { ...DEFAULT_SETTINGS.pricing, ...(s.pricing || {}), byCategory: { ...(s.pricing?.byCategory || {}) } } };
 }
 
 export async function saveSettings(patch) {

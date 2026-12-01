@@ -28,6 +28,7 @@ const ASSETS = [
   'js/money.js',
   'js/numbering.js',
   'js/pdf.js',
+  'js/pricing.js',
   'js/quotes.js',
   'js/store.js',
   'js/sync.js',
