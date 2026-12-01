@@ -70,4 +70,53 @@ export const tests = [
       await ctx.close();
     },
   },
+  {
+    name: 'card offers suggested price',
+    fn: async ({ browser, base }) => {
+      const { ctx, page, errors } = await openApp(browser, base);
+      await page.evaluate(async () => {
+        const store = await import('./js/store.js');
+        const { seedCatalog } = await import('./js/catalog.js');
+        const d = new Date(); d.setDate(d.getDate() - 75);
+        const ref = d.toISOString().slice(0, 10);
+        for (const c of seedCatalog()) {
+          if (c.name === 'สายไฟ THW 1*16 SQMM สีดำ') Object.assign(c, { twPrice: 12800, hpPrice: 13500, refUpdated: ref });
+          await store.put('catalog', c);
+        }
+        await store.saveSettings({ catalogSeeded: true });
+      });
+      await page.getByRole('button', { name: /ใบเสนอราคาใหม่/ }).click();
+      await page.getByRole('button', { name: 'ถัดไป: ใส่รายการ' }).click();
+      await page.waitForURL(/#\/q\/[^/]+\/2$/);
+      const sheet = page.locator('.sheet');
+      const pick = async (q, name) => {
+        await page.getByRole('button', { name: '+ เพิ่มรายการ' }).click();
+        await sheet.getByRole('searchbox').fill(q);
+        await sheet.getByRole('button', { name }).click();
+      };
+      // first: add at the old own price
+      await pick('16 SQMM', /สายไฟ THW 1\*16 SQMM สีดำ/);
+      await sheet.getByRole('button', { name: /^เพิ่ม 1 เมตร · 145.00 บาท$/ }).click();
+      await page.locator('.line').first().waitFor();
+      // second: use the suggested price
+      await pick('16 SQMM', /สายไฟ THW 1\*16 SQMM สีดำ/);
+      const card = sheet.locator('.cat-card.on');
+      assert.ok((await card.innerText()).includes('ราคาแนะนำ ฿153.00'));
+      assert.ok((await card.innerText()).includes('⚠ ราคาเก่า 75 วัน'));
+      await card.getByRole('button', { name: 'ใช้ราคานี้' }).click();
+      await sheet.getByRole('button', { name: /^เพิ่ม 1 เมตร · 153.00 บาท$/ }).click();
+      await page.locator('.line').nth(1).waitFor();
+      assert.ok((await page.locator('.line').nth(0).innerText()).includes('145.00'));
+      assert.ok((await page.locator('.line').nth(1).innerText()).includes('153.00'));
+      // item with no market price warns; labor does not
+      await pick('ท่อร้อย', /^ท่อร้อยสายไฟ/);
+      assert.ok((await sheet.locator('.cat-card.on').innerText()).includes('⚠ ยังไม่มีราคาตลาด'));
+      await sheet.getByRole('searchbox').fill('ค่าแรง');
+      await sheet.getByRole('button', { name: /^ค่าแรง รื้อ/ }).click();
+      const labor = await sheet.locator('.cat-card.on').innerText();
+      assert.ok(!labor.includes('⚠') && !labor.includes('ราคาแนะนำ'), labor);
+      assert.deepEqual(errors, []);
+      await ctx.close();
+    },
+  },
 ];

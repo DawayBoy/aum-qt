@@ -148,3 +148,6 @@ main.view { flex: 1; padding: 12px 12px 120px; display: flex; flex-direction: co
 .price-form .links .btn { flex: 1; }
 a.btn { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; color: var(--navy); }
 .suggest { margin: 0; padding: 10px 12px; border-radius: 10px; background: #FFF4DE; border: 1px solid var(--orange); font-weight: 600; }
+.suggest.row { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 14px; }
+.btn.small { min-height: 44px; padding: 0 12px; font-size: 14px; white-space: nowrap; }
+.warn { color: #B45309; font-weight: 600; }

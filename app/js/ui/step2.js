@@ -7,6 +7,8 @@ import { searchCatalog, priceGuideLinks, guideText, seedCatalog, CATEGORIES, PRI
 import { field, openSheet, toast } from './components.js';
 import { loadCatalog, saveCatalog } from '../catalog-store.js';
 import { priceForm } from './priceform.js';
+import { suggestedPrice, suggestionText, isStale, ageDays, markupFor } from '../pricing.js';
+import { todayIso } from '../date.js';
 
 const qtyText = (n) => String(n);
 
@@ -114,6 +116,15 @@ export async function render(ctx) {
           close(); commit(); toast(`เพิ่ม ${c.name}`);
         });
         sync();
+        const sug = suggestedPrice(c, settings.pricing);
+        const isMaterial = markupFor(c.category || '', settings.pricing) !== null;
+        const suggestRow = sug ? h('div', { class: 'suggest row' }, h('span', {}, suggestionText(sug)),
+          h('button', { class: 'btn small', type: 'button', onClick: () => { price = sug.price; priceIn.value = fmt(price); sync(); } }, 'ใช้ราคานี้')) : null;
+        let warn = null;
+        if (isMaterial && isStale(c, settings.pricing, todayIso())) {
+          const age = sug ? ageDays(c.refUpdated, todayIso()) : null;
+          warn = h('span', { class: 'warn' }, sug && age !== null ? `⚠ ราคาเก่า ${age} วัน` : '⚠ ยังไม่มีราคาตลาด');
+        }
         requestAnimationFrame(() => card.scrollIntoView({ block: 'nearest', behavior: 'smooth' }));
         const card = h('div', { class: 'cat-card on' },
           h('div', { class: 'row' }, h('b', {}, c.name), h('span', { class: 'muted' }, `${fmt(c.myPrice)} / ${c.unit}`)),
@@ -125,8 +136,9 @@ export async function render(ctx) {
             h('button', { class: 'chip', type: 'button', onClick: () => setQty(qty + 5) }, '+5'),
             h('button', { class: 'chip', type: 'button', onClick: () => setQty(qty + 10) }, '+10')),
           field('ราคา/หน่วย (แก้ได้)', priceIn),
+          suggestRow,
           h('div', { class: 'guide' },
-            h('span', {}, guideText(c)),
+            h('span', {}, guideText(c)), warn,
             h('span', { class: 'guide-links' }, 'เช็คราคาตอนนี้: ',
               h('a', { href: c.twUrl || links.thaiwatsadu, target: '_blank', rel: 'noopener' }, 'ไทวัสดุ'), ' · ',
               h('a', { href: c.hpUrl || links.homepro, target: '_blank', rel: 'noopener' }, 'โฮมโปร'),
