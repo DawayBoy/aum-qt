@@ -2,7 +2,7 @@ import { h } from '../dom.js';
 import * as Q from '../quotes.js';
 import * as store from '../store.js';
 import { canEditContent } from '../model.js';
-import { formatFullNo, checkManualQtNo } from '../numbering.js';
+import { formatFullNo, checkManualQtNo, isBelowLast } from '../numbering.js';
 import { toBE } from '../date.js';
 import { field } from './components.js';
 
@@ -44,7 +44,10 @@ export async function render(ctx) {
     }
     if (r.ok) {
       q.qtNo = r.qtNo; q.fullNo = formatFullNo(r.qtNo, q.rev); num.value = q.fullNo;
-      numHint.className = 'hint ok'; numHint.replaceChildren('ไม่ซ้ำกับใบเก่า');
+      if (isBelowLast(r.qtNo, settings.lastQtNo)) {
+        numHint.className = 'hint warn';
+        numHint.replaceChildren(`เลขนี้ต่ำกว่าเลขล่าสุด (QT${String(settings.lastQtNo).padStart(3, '0')}) อาจซ้ำกับใบสมัย Excel`);
+      } else { numHint.className = 'hint ok'; numHint.replaceChildren('ไม่ซ้ำกับใบเก่า'); }
       save(); await save.flush();
     } else {
       num.value = q.fullNo;

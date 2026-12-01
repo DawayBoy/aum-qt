@@ -68,7 +68,7 @@ export const tests = [
       await seed(page, { quotations: [draft()] });
       await at(page, base, '#/q/d1/3');
       await page.locator('.preview .a4-row').first().click();
-      await page.waitForURL(/#\/q\/d1\/2$/);
+      await page.waitForURL(/#\/q\/d1\/2\?edit=0$/);
       await ctx.close();
     },
   },

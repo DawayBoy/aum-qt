@@ -55,10 +55,10 @@ function rows(items) {
   let n = 0;
   return items.map((it, i) => {
     if (it.type === 'note') {
-      return h('div', { class: `a4-row note${it.highlight ? ' hl' : i % 2 ? ' zebra' : ''}` }, h('span', {}), h('span', {}, it.desc));
+      return h('div', { class: `a4-row note${it.highlight ? ' hl' : i % 2 ? ' zebra' : ''}`, 'data-index': i }, h('span', {}), h('span', {}, it.desc));
     }
     n++;
-    return h('div', { class: `a4-row${it.highlight ? ' hl' : i % 2 ? ' zebra' : ''}` },
+    return h('div', { class: `a4-row${it.highlight ? ' hl' : i % 2 ? ' zebra' : ''}`, 'data-index': i },
       h('span', { class: 'c' }, n), h('span', {}, it.desc), h('span', { class: 'c' }, qtyText(it.qty)),
       h('span', { class: 'c' }, it.unit), h('span', { class: 'r' }, fmt(it.unitPrice)), h('span', { class: 'r' }, fmt(itemAmount(it))));
   });

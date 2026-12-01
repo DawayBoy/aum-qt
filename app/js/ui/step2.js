@@ -24,6 +24,7 @@ export async function render(ctx) {
   function lineEl(it, i) {
     const amount = it.type === 'item' ? fmt(itemAmount(it)) : '';
     const actions = locked ? null : h('div', { class: 'line-actions' },
+      h('button', { class: 'mini drag', type: 'button', 'aria-label': 'ลากเพื่อย้าย', onPointerdown: (e) => startDrag(e, i) }, icon('grip', 18)),
       h('button', { class: 'mini', type: 'button', 'aria-label': 'เลื่อนขึ้น', disabled: i === 0, onClick: () => move(i, -1) }, icon('up', 18)),
       h('button', { class: 'mini', type: 'button', 'aria-label': 'เลื่อนลง', disabled: i === q.items.length - 1, onClick: () => move(i, 1) }, icon('down', 18)),
       h('button', { class: `mini${it.highlight ? ' on' : ''}`, type: 'button', 'aria-label': 'ไฮไลต์', 'aria-pressed': String(!!it.highlight),
@@ -36,6 +37,30 @@ export async function render(ctx) {
         amount ? h('b', { class: 'amt' }, amount) : null),
       it.type === 'item' ? h('span', { class: 'sub' }, `${qtyText(it.qty)} ${it.unit} × ${fmt(it.unitPrice)}`) : h('span', { class: 'sub' }, 'บรรทัดหมายเหตุ (ไม่มีราคา)'),
       actions);
+  }
+  // Drag starts only from the handle, so the rest of the list still scrolls normally.
+  function startDrag(e, i) {
+    if (e.button > 0) return;
+    e.preventDefault();
+    const el = e.currentTarget.closest('.line');
+    const rects = [...list.children].map((c) => c.getBoundingClientRect());
+    const y0 = e.clientY;
+    let to = i;
+    el.classList.add('dragging');
+    const onMove = (ev) => {
+      el.style.transform = `translateY(${ev.clientY - y0}px)`;
+      to = rects.filter((r, j) => j !== i && r.top + r.height / 2 < ev.clientY).length;
+    };
+    const onEnd = (ev) => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onEnd);
+      window.removeEventListener('pointercancel', onEnd);
+      el.classList.remove('dragging'); el.style.transform = '';
+      if (ev.type === 'pointerup' && to !== i) { const [x] = q.items.splice(i, 1); q.items.splice(to, 0, x); commit(); }
+    };
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onEnd);
+    window.addEventListener('pointercancel', onEnd);
   }
   function move(i, d) {
     const [x] = q.items.splice(i, 1);
@@ -178,4 +203,6 @@ export async function render(ctx) {
     h('div', { class: 'total' }, h('small', {}, 'รวมราคาทั้งสิ้น'), totalEl),
     h('button', { class: 'btn primary', type: 'button', onClick: () => ctx.go(3) }, 'ถัดไป: ตรวจ & PDF'))));
   draw();
+  const editIndex = ctx.params?.get('edit');
+  if (!locked && editIndex !== null && editIndex !== undefined && q.items[Number(editIndex)]) editLine(q.items[Number(editIndex)]);
 }
