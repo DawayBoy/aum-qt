@@ -141,3 +141,10 @@ main.view { flex: 1; padding: 12px 12px 120px; display: flex; flex-direction: co
 .pay-summary .row { display: flex; justify-content: space-between; font-size: 14px; }
 .pay-summary .row.big { font-weight: 700; font-size: 19px; }
 .footbar .inner > .btn { padding: 0 8px; white-space: nowrap; font-size: 15px; min-width: 0; }
+
+/* price form */
+.price-form { display: flex; flex-direction: column; gap: 10px; }
+.price-form .links { display: flex; gap: 8px; }
+.price-form .links .btn { flex: 1; }
+a.btn { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; color: var(--navy); }
+.suggest { margin: 0; padding: 10px 12px; border-radius: 10px; background: #FFF4DE; border: 1px solid var(--orange); font-weight: 600; }

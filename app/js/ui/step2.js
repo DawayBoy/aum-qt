@@ -4,23 +4,11 @@ import * as store from '../store.js';
 import { canEditContent, itemAmount, totals, uid } from '../model.js';
 import { fmt, parseAmount, parseQty, lineAmount } from '../money.js';
 import { searchCatalog, priceGuideLinks, guideText, seedCatalog, CATEGORIES, PRICE_SITES } from '../catalog.js';
-import { todayIso } from '../date.js';
 import { field, openSheet, toast } from './components.js';
+import { loadCatalog, saveCatalog } from '../catalog-store.js';
+import { priceForm } from './priceform.js';
 
 const qtyText = (n) => String(n);
-
-async function loadCatalog() {
-  const s = await store.getSettings();
-  if (!s.catalogSeeded) {
-    for (const c of seedCatalog()) await store.put('catalog', c);
-    await store.saveSettings({ catalogSeeded: true });
-  }
-  return (await store.getAll('catalog')).filter((c) => !c.deleted);
-}
-async function saveCatalog(c) {
-  c.updatedAt = new Date().toISOString(); c.dirty = true;
-  await store.put('catalog', c);
-}
 
 export async function render(ctx) {
   const { q, body } = ctx;
@@ -163,18 +151,7 @@ export async function render(ctx) {
 
   function editRef(c, done) {
     openSheet(`ราคาอ้างอิง · ${c.name}`, (sheet, close) => {
-      const tw = h('input', { type: 'text', inputmode: 'decimal', value: c.twPrice ? fmt(c.twPrice) : '' });
-      const hp = h('input', { type: 'text', inputmode: 'decimal', value: c.hpPrice ? fmt(c.hpPrice) : '' });
-      const twUrl = h('input', { type: 'url', value: c.twUrl, placeholder: 'ลิงก์สินค้า (ไม่บังคับ)' });
-      const hpUrl = h('input', { type: 'url', value: c.hpUrl, placeholder: 'ลิงก์สินค้า (ไม่บังคับ)' });
-      const my = h('input', { type: 'text', inputmode: 'decimal', value: fmt(c.myPrice) });
-      sheet.append(field('ราคาของเรา / หน่วย', my), h('div', { class: 'cols2' }, field('ไทวัสดุ (บาท)', tw), field('โฮมโปร (บาท)', hp)),
-        field('ลิงก์ไทวัสดุ', twUrl), field('ลิงก์โฮมโปร', hpUrl),
-        h('button', { class: 'btn primary', type: 'button', onClick: async () => {
-          const n = (el) => (el.value.trim() ? parseAmount(el.value) || 0 : 0);
-          Object.assign(c, { twPrice: n(tw), hpPrice: n(hp), myPrice: n(my), twUrl: twUrl.value.trim(), hpUrl: hpUrl.value.trim(), refUpdated: todayIso() });
-          await saveCatalog(c); close(); done();
-        } }, 'บันทึกราคา'));
+      sheet.append(priceForm(c, { pricing: settings.pricing, sites, onSaved: () => { close(); done(); } }));
     });
   }
 
