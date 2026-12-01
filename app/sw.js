@@ -38,6 +38,7 @@ const ASSETS = [
   'js/ui/editor.js',
   'js/ui/home.js',
   'js/ui/priceform.js',
+  'js/ui/prices.js',
   'js/ui/settings.js',
   'js/ui/step1.js',
   'js/ui/step2.js',
