@@ -20,7 +20,7 @@ button { cursor: pointer; }
 .topbar .title small { font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .brand b span { color: var(--blue); }
 .iconbtn { color: var(--navy); text-decoration: none; width: 44px; height: 44px; border-radius: 12px; border: 1px solid var(--soft); background: var(--card); display: inline-flex; align-items: center; justify-content: center; flex: none; }
-.pill { text-decoration: none; font-size: 12px; padding: 4px 10px; border-radius: 999px; background: var(--soft); color: var(--muted); white-space: nowrap; display: inline-flex; align-items: center; gap: 4px; border: 0; min-height: 28px; }
+.pill { text-decoration: none; font-size: 12px; padding: 4px 10px; border-radius: 999px; background: var(--soft); color: var(--muted); white-space: nowrap; display: inline-flex; align-items: center; gap: 4px; border: 0; min-height: 44px; }
 .pill.ok { background: var(--ok-bg); color: var(--ok); }
 .pill.warn { background: var(--warn-bg); color: var(--warn); }
 
@@ -64,9 +64,10 @@ main.view { flex: 1; padding: 12px 12px 120px; display: flex; flex-direction: co
 .field .hint { font-size: 12px; }
 .field .hint.err { color: var(--bad); }
 .field .hint.ok { color: var(--ok); }
+.field .hint.warn { color: #B45309; }
 .cols2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
-.chip { min-height: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line); background: #fff; font-size: 13px; }
+.chip { min-height: 44px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line); background: #fff; font-size: 13px; }
 .chip.on { border: 1.5px solid var(--blue); background: #EEF5FC; font-weight: 600; }
 .link { background: none; border: 0; color: var(--blue); font-size: 13px; padding: 8px 0; text-align: left; align-self: flex-start; }
 .btn { min-height: 48px; border-radius: 12px; border: 1px solid var(--line); background: #fff; font-weight: 600; padding: 0 16px; }
@@ -74,7 +75,7 @@ main.view { flex: 1; padding: 12px 12px 120px; display: flex; flex-direction: co
 .btn.dashed { border: 1.5px dashed var(--blue); color: var(--blue); background: transparent; }
 .btn:disabled { opacity: .5; }
 .seg { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); background: var(--bg); border-radius: 10px; padding: 4px; }
-.seg button { min-height: 40px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); }
+.seg button { min-height: 44px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); }
 .seg button.on { background: #fff; color: var(--navy); font-weight: 600; box-shadow: 0 1px 2px rgba(15,42,68,.15); }
 .banner { background: var(--warn-bg); color: var(--warn); border-radius: 12px; padding: 10px 12px; font-size: 14px; display: flex; gap: 8px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
 
@@ -104,7 +105,7 @@ main.view { flex: 1; padding: 12px 12px 120px; display: flex; flex-direction: co
 .line .amt { white-space: nowrap; }
 .line .sub { font-size: 13px; color: var(--muted); }
 .line-actions { display: flex; gap: 6px; justify-content: flex-end; }
-.mini { width: 44px; height: 40px; border-radius: 10px; border: 1px solid var(--soft); background: #fff; color: var(--navy); display: inline-flex; align-items: center; justify-content: center; }
+.mini { width: 44px; height: 44px; border-radius: 10px; border: 1px solid var(--soft); background: #fff; color: var(--navy); display: inline-flex; align-items: center; justify-content: center; }
 .mini:disabled { opacity: .35; }
 .mini .hlmark { width: 18px; height: 14px; border-radius: 3px; background: var(--hl); border: 1.5px solid #C9A800; }
 .mini.on { border-color: #C9A800; background: var(--hl); }
@@ -123,7 +124,9 @@ main.view { flex: 1; padding: 12px 12px 120px; display: flex; flex-direction: co
 .guide a { color: var(--blue); }
 .guide .link { padding: 0; font-size: 13px; }
 .sheet > * { flex-shrink: 0; }
-.line-actions .mini { height: 36px; }
+.line-actions .mini { height: 44px; }
+.mini.drag { touch-action: none; cursor: grab; margin-right: auto; }
+.line.dragging { position: relative; z-index: 5; box-shadow: 0 8px 24px rgba(15,42,68,.25); }
 
 /* step 3 */
 .preview { background: #CBD5E1; border-radius: 12px; overflow: hidden; position: relative; padding: 0; }
@@ -141,3 +144,22 @@ main.view { flex: 1; padding: 12px 12px 120px; display: flex; flex-direction: co
 .pay-summary .row { display: flex; justify-content: space-between; font-size: 14px; }
 .pay-summary .row.big { font-weight: 700; font-size: 19px; }
 .footbar .inner > .btn { padding: 0 8px; white-space: nowrap; font-size: 15px; min-width: 0; }
+
+/* price form */
+.price-form { display: flex; flex-direction: column; gap: 10px; }
+.price-form .links { display: flex; gap: 8px; }
+.price-form .links .btn { flex: 1; }
+a.btn { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; color: var(--navy); }
+.suggest { margin: 0; padding: 10px 12px; border-radius: 10px; background: #FFF4DE; border: 1px solid var(--orange); font-weight: 600; }
+.suggest.row { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 14px; }
+.btn.small { min-height: 44px; padding: 0 12px; font-size: 14px; white-space: nowrap; }
+.warn { color: #B45309; font-weight: 600; }
+
+/* price update page */
+.iconbtn { position: relative; }
+.badge { position: absolute; top: -6px; right: -6px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: var(--orange); color: var(--navy); font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+.price-item { display: flex; flex-direction: column; gap: 10px; }
+.price-head { all: unset; cursor: pointer; display: flex; flex-direction: column; gap: 4px; min-height: 44px; }
+.price-head .row { display: flex; justify-content: space-between; gap: 8px; }
+.price-head .meta { font-size: 13px; color: var(--muted, #475569); }
+.price-head .meta.warn { color: #B45309; }

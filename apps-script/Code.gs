@@ -66,18 +66,26 @@ function writeRows(name, rows) {
   sh.getRange(2, 1, rows.length, width).setValues(rows);
 }
 
-function getLastQtNo() {
+function getSetting(key) {
   var vals = sheet('Settings').getDataRange().getValues();
-  for (var i = 1; i < vals.length; i++) if (vals[i][0] === 'last_qt_no') return Number(vals[i][1]) || 0;
-  return 0;
+  for (var i = 1; i < vals.length; i++) if (vals[i][0] === key) return vals[i][1];
+  return null;
 }
 
-function setLastQtNo(n) {
+/** asText: keep the cell as plain text (so JSON is never turned into a number or date). */
+function setSetting(key, value, asText) {
   var sh = sheet('Settings');
   var vals = sh.getDataRange().getValues();
-  for (var i = 1; i < vals.length; i++) if (vals[i][0] === 'last_qt_no') { sh.getRange(i + 1, 2).setValue(n); return; }
-  sh.appendRow(['last_qt_no', n]);
+  var row = 0;
+  for (var i = 1; i < vals.length; i++) if (vals[i][0] === key) { row = i + 1; break; }
+  if (!row) { sh.appendRow([key, '']); row = vals.length + 1; }
+  var cell = sh.getRange(row, 2);
+  if (asText) cell.setNumberFormat('@');
+  cell.setValue(value);
 }
+
+function getLastQtNo() { return Number(getSetting('last_qt_no')) || 0; }
+function setLastQtNo(n) { setSetting('last_qt_no', n); }
 
 function push(req) {
   var conflicts = [];
@@ -106,6 +114,12 @@ function push(req) {
   if ((req.catalog || []).length) {
     writeRows('Catalog', mergeUpsert(SCHEMA.Catalog, readRows('Catalog'), toRows('Catalog', req.catalog), 'id', 'updated_at').rows);
   }
+  if (req.appSettings) {
+    var stored = unpackAppSettings(getSetting('app_settings'));
+    if (!stored || String(req.appSettings.updatedAt || '') >= String(stored.updatedAt || '')) {
+      setSetting('app_settings', packAppSettings(req.appSettings), true);
+    }
+  }
   var last = Math.max(getLastQtNo(), Number(req.lastQtNo) || 0);
   setLastQtNo(last);
   return { ok: true, conflicts: conflicts, lastQtNo: last };
@@ -118,6 +132,7 @@ function pull() {
     payments: fromRows('Payments', readRows('Payments')),
     catalog: fromRows('Catalog', readRows('Catalog')),
     lastQtNo: getLastQtNo(),
+    appSettings: unpackAppSettings(getSetting('app_settings')),
   };
 }
 

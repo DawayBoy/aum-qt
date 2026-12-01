@@ -94,4 +94,58 @@ export const tests = [
       await ctx.close();
     },
   },
+  {
+    name: 'settings travel to the Sheet',
+    fn: async ({ browser, base }) => {
+      const { ctx, page } = await openApp(browser, base);
+      const calls = await mock(page, okReply);
+      await seed(page, { settings: { ...settings, lastSync: '2026-11-30T00:00:00.000Z' } });
+      await at(page, base, '#/settings');
+      await page.getByLabel('% ค่าดำเนินการ (ทุกหมวด)').fill('15');
+      await page.getByRole('button', { name: 'บันทึก', exact: true }).click();
+      await page.evaluate(() => { window.lastSyncResult = null; });
+      await page.getByRole('button', { name: 'ซิงก์ตอนนี้' }).click();
+      await page.waitForFunction(() => window.lastSyncResult);
+      const push = calls.filter((c) => c.action === 'push').at(-1);
+      assert.equal(push.appSettings.pricing.markupPct, 15);
+      const s = await page.evaluate(async () => (await import('./js/store.js')).getSettings());
+      assert.equal(s.appSettingsDirty, false);
+      await ctx.close();
+    },
+  },
+  {
+    name: 'pull restores settings on a new phone',
+    fn: async ({ browser, base }) => {
+      const { ctx, page } = await openApp(browser, base);
+      await mock(page, (b) => (b.action === 'pull'
+        ? { ok: true, quotations: [], payments: [], catalog: [], lastQtNo: 15, appSettings: { pricing: { markupPct: 10, byCategory: {}, staleDays: 30 }, updatedAt: '2026-12-01T00:00:00.000Z' } }
+        : okReply(b)));
+      await seed(page, { settings });
+      await at(page, base, '#/settings');
+      await page.getByRole('button', { name: 'กู้ข้อมูลจาก Sheet' }).click();
+      await page.getByText(/กู้ข้อมูลแล้ว/).waitFor();
+      // the page itself shows the restored values (no navigation)
+      assert.equal(await page.getByLabel('% ค่าดำเนินการ (ทุกหมวด)').inputValue(), '10');
+      await at(page, base, '#/settings');
+      assert.equal(await page.getByLabel('% ค่าดำเนินการ (ทุกหมวด)').inputValue(), '10');
+      assert.equal(await page.getByLabel('ราคาเก่าเมื่อเกิน (วัน)').inputValue(), '30');
+      await ctx.close();
+    },
+  },
+  {
+    name: 'pull keeps unpushed local settings',
+    fn: async ({ browser, base }) => {
+      const { ctx, page } = await openApp(browser, base);
+      await mock(page, (b) => (b.action === 'pull'
+        ? { ok: true, quotations: [], payments: [], catalog: [], lastQtNo: 15, appSettings: { pricing: { markupPct: 10, byCategory: {}, staleDays: 60 }, updatedAt: '2099-01-01T00:00:00.000Z' } }
+        : okReply(b)));
+      await seed(page, { settings });
+      await page.evaluate(async () => (await import('./js/store.js')).saveAppSettings({ pricing: { markupPct: 15, byCategory: {}, staleDays: 60 } }));
+      await page.evaluate(async () => (await import('./js/sync.js')).pullAll());
+      const s = await page.evaluate(async () => (await import('./js/store.js')).getSettings());
+      assert.equal(s.pricing.markupPct, 15);
+      assert.equal(s.appSettingsDirty, true);
+      await ctx.close();
+    },
+  },
 ];

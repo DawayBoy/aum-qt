@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { normalizeQtNo, formatFullNo, nextQtNo, nextRev, checkManualQtNo } from '../app/js/numbering.js';
+import { normalizeQtNo, formatFullNo, nextQtNo, nextRev, checkManualQtNo, isBelowLast } from '../app/js/numbering.js';
 
 test('normalizeQtNo accepts loose input', () => {
   assert.equal(normalizeQtNo('16'), 'QT016');
@@ -30,4 +30,10 @@ test('checkManualQtNo refuses duplicates and junk', () => {
   assert.deepEqual(checkManualQtNo('15', ['QT015']), { ok: false, reason: 'exists', qtNo: 'QT015' });
   assert.deepEqual(checkManualQtNo('17', ['QT015']), { ok: true, qtNo: 'QT017' });
   assert.deepEqual(checkManualQtNo('xx', ['QT015']), { ok: false, reason: 'invalid' });
+});
+
+test('isBelowLast flags numbers under the last issued one', () => {
+  assert.equal(isBelowLast('QT010', 15), true);
+  assert.equal(isBelowLast('QT016', 15), false);
+  assert.equal(isBelowLast('QT015', 15), false);
 });

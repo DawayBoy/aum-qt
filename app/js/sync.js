@@ -95,7 +95,10 @@ async function doFlush(force) {
   const catalog = (await store.getAll('catalog')).filter((c) => c.dirty);
   // only issued quotations consume numbers; a draft (or a typo in one) must not move the counter
   const lastQtNo = Math.max(s.lastQtNo, maxNo(allQ.filter((q) => q.issuedAt && !q.deleted)));
-  const res = await post('push', { quotations, payments, catalog, lastQtNo, deletedUids });
+  const appSettings = s.appSettingsDirty
+    ? { presets: s.presets, priceSites: s.priceSites || {}, pricing: s.pricing, updatedAt: s.appSettingsUpdatedAt }
+    : undefined;
+  const res = await post('push', { quotations, payments, catalog, lastQtNo, deletedUids, appSettings });
 
   const refused = new Set((res.conflicts || []).map((c) => c.key));
   const refusedNos = new Set(quotations.filter((q) => refused.has(q.uid)).map((q) => q.qtNo));
@@ -110,10 +113,13 @@ async function doFlush(force) {
   await clean('payments', payments, 'id');
   await clean('catalog', catalog, 'id');
   for (const uid of deletedUids) await store.del('quotations', uid);
+  // settings edited again while uploading stay dirty for the next round
+  const settingsSent = !!appSettings && (await store.getSettings()).appSettingsUpdatedAt === appSettings.updatedAt;
+  if (settingsSent) await store.saveSettings({ appSettingsDirty: false });
   await store.saveSettings({ lastSync: new Date().toISOString(), lastQtNo: Math.max(lastQtNo, res.lastQtNo || 0),
     conflictUids: [...refused], pdfFailed });
   const conflicts = (res.conflicts || []).map((c) => c.fullNo);
-  const result = { pushed: quotations.length + payments.length + catalog.length + deletedUids.length, conflicts, pdfFailed };
+  const result = { pushed: quotations.length + payments.length + catalog.length + deletedUids.length + (settingsSent ? 1 : 0), conflicts, pdfFailed };
   window.lastSyncResult = result;
   window.dispatchEvent(new Event('aum:synced'));
   return result;
@@ -133,9 +139,21 @@ export async function pullAll() {
   await merge('quotations', res.quotations, 'uid');
   await merge('payments', res.payments, 'id');
   await merge('catalog', res.catalog, 'id');
+  await applyAppSettings(res.appSettings);
   await store.saveSettings({ lastQtNo: Math.max(s.lastQtNo, res.lastQtNo || 0), catalogSeeded: s.catalogSeeded || !!(res.catalog || []).length });
   window.dispatchEvent(new Event('aum:synced'));
   return (res.quotations || []).length;
+}
+
+/** Take the Sheet's settings unless this phone has unpushed changes or a newer copy. */
+async function applyAppSettings(remote) {
+  if (!remote || typeof remote !== 'object') return;
+  const cur = await store.getSettings();
+  if (cur.appSettingsDirty) return;
+  if (cur.appSettingsUpdatedAt && String(remote.updatedAt || '') <= cur.appSettingsUpdatedAt) return;
+  const patch = {};
+  for (const k of store.APP_SETTING_KEYS) if (remote[k] && typeof remote[k] === 'object') patch[k] = remote[k];
+  await store.saveSettings({ ...patch, appSettingsUpdatedAt: remote.updatedAt || new Date().toISOString() });
 }
 
 export function syncErrorText(e) {

@@ -5,8 +5,15 @@ import { toBE } from '../date.js';
 import { STATUS_LABEL, canEditContent } from '../model.js';
 import { topbar, openSheet } from './components.js';
 import { syncPill } from '../syncui.js';
+import { staleCount } from './prices.js';
 
 const revBadge = (q) => (q.rev ? h('span', { class: 'rev' }, `R${String(q.rev).padStart(3, '0')}`) : null);
+
+async function pricesLink() {
+  const n = await staleCount();
+  return h('a', { class: 'iconbtn', href: '#/prices', 'aria-label': 'อัปเดตราคา' }, icon('tag'),
+    n ? h('span', { class: 'badge', 'aria-hidden': 'true' }, String(n)) : null);
+}
 
 export async function renderHome(root) {
   const all = await Q.allQuotations();
@@ -43,7 +50,7 @@ export async function renderHome(root) {
     topbar({
       title: h('b', {}, 'AUM ', h('span', {}, 'Electrical')),
       subtitle: 'ใบเสนอราคา',
-      right: [await syncPill(), h('a', { class: 'iconbtn', href: '#/settings', 'aria-label': 'ตั้งค่า' }, icon('gear'))],
+      right: [await syncPill(), await pricesLink(), h('a', { class: 'iconbtn', href: '#/settings', 'aria-label': 'ตั้งค่า' }, icon('gear'))],
     }),
     h('main', { class: 'view' }, h('label', { class: 'search' }, icon('search', 18), search), list),
     h('button', { class: 'fab', type: 'button', onClick: async () => { const q = await Q.createNew(); location.hash = `#/q/${q.uid}/1`; } },

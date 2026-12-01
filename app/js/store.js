@@ -47,15 +47,27 @@ export const DEFAULT_SETTINGS = {
     validity: [7, 15, 30],
     notes: [DEFAULTS.note],
   },
+  pricing: { markupPct: 13, byCategory: {}, staleDays: 60 },
 };
 
 export async function getSettings() {
   const s = (await get('kv', 'settings')) || {};
-  return { ...structuredClone(DEFAULT_SETTINGS), ...s, presets: { ...DEFAULT_SETTINGS.presets, ...(s.presets || {}) } };
+  return { ...structuredClone(DEFAULT_SETTINGS), ...s, presets: { ...structuredClone(DEFAULT_SETTINGS.presets), ...structuredClone(s.presets || {}) }, pricing: { ...DEFAULT_SETTINGS.pricing, ...(s.pricing || {}), byCategory: { ...(s.pricing?.byCategory || {}) } } };
 }
 
 export async function saveSettings(patch) {
   const next = { ...(await getSettings()), ...patch };
   await put('kv', next, 'settings');
   return next;
+}
+
+// Settings that follow the user to a new phone (synced to the Sheet as one JSON value).
+export const APP_SETTING_KEYS = ['presets', 'priceSites', 'pricing'];
+
+/** Save presets / price sites / pricing; marks them for upload only when something actually changed. */
+export async function saveAppSettings(patch) {
+  const cur = await getSettings();
+  const changed = APP_SETTING_KEYS.some((k) => k in patch && JSON.stringify(patch[k]) !== JSON.stringify(cur[k]));
+  if (!changed) return cur;
+  return saveSettings({ ...patch, appSettingsDirty: true, appSettingsUpdatedAt: new Date().toISOString() });
 }

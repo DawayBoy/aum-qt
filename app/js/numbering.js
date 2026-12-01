@@ -32,3 +32,8 @@ export function checkManualQtNo(input, existingQtNos) {
   if (existingQtNos.includes(qtNo)) return { ok: false, reason: 'exists', qtNo };
   return { ok: true, qtNo };
 }
+
+/** True when a typed number is below the last issued one (may clash with old Excel quotations). */
+export function isBelowLast(qtNo, lastQtNo) {
+  return numberOf(qtNo) > 0 && numberOf(qtNo) < (Number(lastQtNo) || 0);
+}

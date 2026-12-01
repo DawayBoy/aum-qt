@@ -26,7 +26,10 @@ export async function render(ctx) {
     pagesBox.style.transform = `scale(${scale})`;
     preview.style.height = `${pages.length * (A4H + 24) * scale}px`;
   }
-  pagesBox.addEventListener('click', (e) => { if (e.target.closest('.a4-row')) ctx.go(2); });
+  pagesBox.addEventListener('click', (e) => {
+    const row = e.target.closest('.a4-row');
+    if (row) ctx.go(row.dataset.index != null ? `2?edit=${row.dataset.index}` : 2);
+  });
 
   // ---------- payments
   const rows = h('div', { style: 'display:flex;flex-direction:column;gap:10px' });

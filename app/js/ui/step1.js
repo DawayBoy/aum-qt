@@ -2,7 +2,7 @@ import { h } from '../dom.js';
 import * as Q from '../quotes.js';
 import * as store from '../store.js';
 import { canEditContent } from '../model.js';
-import { formatFullNo, checkManualQtNo } from '../numbering.js';
+import { formatFullNo, checkManualQtNo, isBelowLast } from '../numbering.js';
 import { toBE } from '../date.js';
 import { field } from './components.js';
 
@@ -44,7 +44,11 @@ export async function render(ctx) {
     }
     if (r.ok) {
       q.qtNo = r.qtNo; q.fullNo = formatFullNo(r.qtNo, q.rev); num.value = q.fullNo;
-      numHint.className = 'hint ok'; numHint.replaceChildren('ไม่ซ้ำกับใบเก่า');
+      const lastNo = `QT${String(settings.lastQtNo).padStart(3, '0')}`;
+      if (isBelowLast(r.qtNo, settings.lastQtNo) || r.qtNo === lastNo) {
+        numHint.className = 'hint warn';
+        numHint.replaceChildren(`เลขนี้${r.qtNo === lastNo ? 'เท่ากับ' : 'ต่ำกว่า'}เลขล่าสุด (${lastNo}) อาจซ้ำกับใบสมัย Excel`);
+      } else { numHint.className = 'hint ok'; numHint.replaceChildren('ไม่ซ้ำกับใบเก่า'); }
       save(); await save.flush();
     } else {
       num.value = q.fullNo;
@@ -104,7 +108,7 @@ export async function render(ctx) {
         const v = parse(input.value);
         if (v === '' || settings.presets[presetKey].includes(v)) return;
         settings.presets[presetKey].push(v);
-        await store.saveSettings({ presets: settings.presets });
+        await store.saveAppSettings({ presets: structuredClone(settings.presets) });
         drawChips();
       } }, saveLabel));
     }

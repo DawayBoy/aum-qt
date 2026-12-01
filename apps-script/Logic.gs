@@ -146,3 +146,10 @@ function withoutUids(rows, uids) {
   (uids || []).forEach(function (u) { drop[u] = true; });
   return rows.filter(function (r) { return !drop[String(r[0])]; });
 }
+
+/** App settings (presets, price sites, pricing) are stored as one JSON string under Settings key app_settings. */
+function packAppSettings(obj) { return JSON.stringify(obj || {}); }
+function unpackAppSettings(str) {
+  if (!str) return null;
+  try { var o = JSON.parse(String(str)); return o && typeof o === 'object' ? o : null; } catch (e) { return null; }
+}

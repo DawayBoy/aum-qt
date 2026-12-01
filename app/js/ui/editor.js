@@ -10,7 +10,7 @@ const loaders = {
   3: () => import('./step3.js'),
 };
 
-export async function renderEditor(root, uid, step) {
+export async function renderEditor(root, uid, step, params = new URLSearchParams()) {
   const q = await store.get('quotations', uid);
   if (!q) { location.hash = '#/'; return; }
   const n = Number(step) || 1;
@@ -25,7 +25,7 @@ export async function renderEditor(root, uid, step) {
   const body = h('main', { class: 'view' });
   root.replaceChildren(topbar({ title: [title, subtitle], back: '#/' }), stepper, body);
   const ctx = {
-    q, body, root,
+    q, body, root, params,
     refreshTitle() { title.textContent = q.fullNo; subtitle.textContent = q.customer.name || 'ใบเสนอราคา'; },
     go(s) { location.hash = `#/q/${q.uid}/${s}`; },
   };

@@ -70,3 +70,10 @@ test('deleted quotations are removed from rows', () => {
   const row = (uid) => header.map((h) => (h === 'uid' ? uid : ''));
   assert.deepEqual(plain(L.withoutUids([row('a'), row('b')], ['a'])).map((r) => r[0]), ['b']);
 });
+
+test('app settings pack/unpack round-trips and rejects bad JSON', () => {
+  const x = { presets: { validity: [7, 30] }, priceSites: { homepro: 'https://h/{q}' }, pricing: { markupPct: 15, byCategory: { 'สายไฟ': 12.5 }, staleDays: 45 }, updatedAt: '2026-12-01T00:00:00.000Z' };
+  assert.deepEqual(plain(L.unpackAppSettings(L.packAppSettings(x))), x);
+  assert.equal(L.unpackAppSettings('{bad'), null);
+  assert.equal(L.unpackAppSettings(''), null);
+});

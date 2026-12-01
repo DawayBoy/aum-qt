@@ -4,23 +4,13 @@ import * as store from '../store.js';
 import { canEditContent, itemAmount, totals, uid } from '../model.js';
 import { fmt, parseAmount, parseQty, lineAmount } from '../money.js';
 import { searchCatalog, priceGuideLinks, guideText, seedCatalog, CATEGORIES, PRICE_SITES } from '../catalog.js';
-import { todayIso } from '../date.js';
 import { field, openSheet, toast } from './components.js';
+import { loadCatalog, saveCatalog } from '../catalog-store.js';
+import { priceForm } from './priceform.js';
+import { suggestedPrice, suggestionText, staleLabel } from '../pricing.js';
+import { todayIso } from '../date.js';
 
 const qtyText = (n) => String(n);
-
-async function loadCatalog() {
-  const s = await store.getSettings();
-  if (!s.catalogSeeded) {
-    for (const c of seedCatalog()) await store.put('catalog', c);
-    await store.saveSettings({ catalogSeeded: true });
-  }
-  return (await store.getAll('catalog')).filter((c) => !c.deleted);
-}
-async function saveCatalog(c) {
-  c.updatedAt = new Date().toISOString(); c.dirty = true;
-  await store.put('catalog', c);
-}
 
 export async function render(ctx) {
   const { q, body } = ctx;
@@ -34,6 +24,7 @@ export async function render(ctx) {
   function lineEl(it, i) {
     const amount = it.type === 'item' ? fmt(itemAmount(it)) : '';
     const actions = locked ? null : h('div', { class: 'line-actions' },
+      h('button', { class: 'mini drag', type: 'button', 'aria-label': 'ลากเพื่อย้าย', onPointerdown: (e) => startDrag(e, i) }, icon('grip', 18)),
       h('button', { class: 'mini', type: 'button', 'aria-label': 'เลื่อนขึ้น', disabled: i === 0, onClick: () => move(i, -1) }, icon('up', 18)),
       h('button', { class: 'mini', type: 'button', 'aria-label': 'เลื่อนลง', disabled: i === q.items.length - 1, onClick: () => move(i, 1) }, icon('down', 18)),
       h('button', { class: `mini${it.highlight ? ' on' : ''}`, type: 'button', 'aria-label': 'ไฮไลต์', 'aria-pressed': String(!!it.highlight),
@@ -46,6 +37,47 @@ export async function render(ctx) {
         amount ? h('b', { class: 'amt' }, amount) : null),
       it.type === 'item' ? h('span', { class: 'sub' }, `${qtyText(it.qty)} ${it.unit} × ${fmt(it.unitPrice)}`) : h('span', { class: 'sub' }, 'บรรทัดหมายเหตุ (ไม่มีราคา)'),
       actions);
+  }
+  // Drag starts only from the handle, so the rest of the list still scrolls normally.
+  // Near the top/bottom edge the page scrolls by itself so a line can travel past the visible screen.
+  function startDrag(e, i) {
+    if (e.button > 0) return;
+    e.preventDefault();
+    const el = e.currentTarget.closest('.line');
+    const sy0 = window.scrollY;
+    const mids = [...list.children].map((c) => { const r = c.getBoundingClientRect(); return r.top + sy0 + r.height / 2; });
+    const y0 = e.clientY;
+    let y = e.clientY; let to = i; let raf = 0;
+    el.classList.add('dragging');
+    const place = () => {
+      el.style.transform = `translateY(${y - y0 + window.scrollY - sy0}px)`;
+      const docY = y + window.scrollY;
+      to = mids.filter((m, j) => j !== i && m < docY).length;
+    };
+    const edges = () => {
+      const top = (document.querySelector('.topbar')?.getBoundingClientRect().bottom || 0) + 40;
+      const bottom = (document.querySelector('.footbar')?.getBoundingClientRect().top || window.innerHeight) - 40;
+      return { top, bottom };
+    };
+    const tick = () => {
+      const { top, bottom } = edges();
+      const step = y < top ? -Math.min(24, (top - y) / 2 + 6) : y > bottom ? Math.min(24, (y - bottom) / 2 + 6) : 0;
+      if (step) { window.scrollBy(0, step); place(); }
+      raf = requestAnimationFrame(tick);
+    };
+    const onMove = (ev) => { y = ev.clientY; place(); };
+    const onEnd = (ev) => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onEnd);
+      window.removeEventListener('pointercancel', onEnd);
+      el.classList.remove('dragging'); el.style.transform = '';
+      if (ev.type === 'pointerup' && to !== i) { const [x] = q.items.splice(i, 1); q.items.splice(to, 0, x); commit(); }
+    };
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onEnd);
+    window.addEventListener('pointercancel', onEnd);
+    raf = requestAnimationFrame(tick);
   }
   function move(i, d) {
     const [x] = q.items.splice(i, 1);
@@ -126,6 +158,11 @@ export async function render(ctx) {
           close(); commit(); toast(`เพิ่ม ${c.name}`);
         });
         sync();
+        const sug = suggestedPrice(c, settings.pricing);
+        const suggestRow = sug ? h('div', { class: 'suggest row' }, h('span', {}, suggestionText(sug)),
+          h('button', { class: 'btn small', type: 'button', onClick: () => { price = sug.price; priceIn.value = fmt(price); sync(); } }, 'ใช้ราคานี้')) : null;
+        const label = staleLabel(c, settings.pricing, todayIso());
+        const warn = label ? h('span', { class: 'warn' }, label) : null;
         requestAnimationFrame(() => card.scrollIntoView({ block: 'nearest', behavior: 'smooth' }));
         const card = h('div', { class: 'cat-card on' },
           h('div', { class: 'row' }, h('b', {}, c.name), h('span', { class: 'muted' }, `${fmt(c.myPrice)} / ${c.unit}`)),
@@ -137,8 +174,9 @@ export async function render(ctx) {
             h('button', { class: 'chip', type: 'button', onClick: () => setQty(qty + 5) }, '+5'),
             h('button', { class: 'chip', type: 'button', onClick: () => setQty(qty + 10) }, '+10')),
           field('ราคา/หน่วย (แก้ได้)', priceIn),
+          suggestRow,
           h('div', { class: 'guide' },
-            h('span', {}, guideText(c)),
+            h('span', {}, guideText(c)), warn,
             h('span', { class: 'guide-links' }, 'เช็คราคาตอนนี้: ',
               h('a', { href: c.twUrl || links.thaiwatsadu, target: '_blank', rel: 'noopener' }, 'ไทวัสดุ'), ' · ',
               h('a', { href: c.hpUrl || links.homepro, target: '_blank', rel: 'noopener' }, 'โฮมโปร'),
@@ -163,18 +201,7 @@ export async function render(ctx) {
 
   function editRef(c, done) {
     openSheet(`ราคาอ้างอิง · ${c.name}`, (sheet, close) => {
-      const tw = h('input', { type: 'text', inputmode: 'decimal', value: c.twPrice ? fmt(c.twPrice) : '' });
-      const hp = h('input', { type: 'text', inputmode: 'decimal', value: c.hpPrice ? fmt(c.hpPrice) : '' });
-      const twUrl = h('input', { type: 'url', value: c.twUrl, placeholder: 'ลิงก์สินค้า (ไม่บังคับ)' });
-      const hpUrl = h('input', { type: 'url', value: c.hpUrl, placeholder: 'ลิงก์สินค้า (ไม่บังคับ)' });
-      const my = h('input', { type: 'text', inputmode: 'decimal', value: fmt(c.myPrice) });
-      sheet.append(field('ราคาของเรา / หน่วย', my), h('div', { class: 'cols2' }, field('ไทวัสดุ (บาท)', tw), field('โฮมโปร (บาท)', hp)),
-        field('ลิงก์ไทวัสดุ', twUrl), field('ลิงก์โฮมโปร', hpUrl),
-        h('button', { class: 'btn primary', type: 'button', onClick: async () => {
-          const n = (el) => (el.value.trim() ? parseAmount(el.value) || 0 : 0);
-          Object.assign(c, { twPrice: n(tw), hpPrice: n(hp), myPrice: n(my), twUrl: twUrl.value.trim(), hpUrl: hpUrl.value.trim(), refUpdated: todayIso() });
-          await saveCatalog(c); close(); done();
-        } }, 'บันทึกราคา'));
+      sheet.append(priceForm(c, { pricing: settings.pricing, sites, onSaved: () => { close(); done(); } }));
     });
   }
 
@@ -189,4 +216,9 @@ export async function render(ctx) {
     h('div', { class: 'total' }, h('small', {}, 'รวมราคาทั้งสิ้น'), totalEl),
     h('button', { class: 'btn primary', type: 'button', onClick: () => ctx.go(3) }, 'ถัดไป: ตรวจ & PDF'))));
   draw();
+  const editIndex = ctx.params?.get('edit');
+  if (editIndex !== null && editIndex !== undefined) {
+    history.replaceState(null, '', `#/q/${q.uid}/2`);
+    if (!locked && q.items[Number(editIndex)]) editLine(q.items[Number(editIndex)]);
+  }
 }
